@@ -31,6 +31,9 @@ public class MainActivity extends Activity {
     private final ArrayList<String> inventory = new ArrayList<>();
     private final Set<String> defeatedMonarchs = new HashSet<>();
     private final Set<String> shadows = new HashSet<>();
+    private final Set<String> defeatedAllies = new HashSet<>();
+    private final String[] barukaAllies = {"Batedor de Gelo","Arqueiro Élfico","Guerreiro Élfico"};
+    private final String[] igrisAllies = {"Escudeiro Vermelho","Cavaleiro da Guarda","Comandante da Tropa"};
     private final String[] monarchNames = {"Baran","Rakan","Sillad","Querehsha","Legia","Tarnak","Yogumunt","Antares"};
     private final String[] monarchTitles = {"Monarca das Chamas Brancas","Monarca das Presas","Monarca da Geada","Monarca das Pragas","Monarca do Princípio","Monarca do Corpo de Ferro","Monarca da Transfiguração","Monarca da Destruição"};
     private final int[] monarchLevels = {20,30,40,50,60,70,80,90};
@@ -52,6 +55,7 @@ public class MainActivity extends Activity {
         inventory.addAll(saved);
         defeatedMonarchs.addAll(prefs.getStringSet("defeated_monarchs", new HashSet<>()));
         shadows.addAll(prefs.getStringSet("shadow_army", new HashSet<>()));
+        defeatedAllies.addAll(prefs.getStringSet("defeated_allies", new HashSet<>()));
         buildScreen();
         configureDailyAlarm();
     }
@@ -255,8 +259,52 @@ public class MainActivity extends Activity {
             String name=which==0?"Baruka":"Igris"; int req=which==0?5:10;
             if(level<req) new AlertDialog.Builder(this).setTitle("AINDA NÃO").setMessage("Alcance o nível "+req+" para encontrar "+name+".").setPositiveButton("OK",null).show();
             else if(shadows.contains(name)) new AlertDialog.Builder(this).setTitle(name).setMessage("Esse guerreiro já está no seu Exército das Sombras!").setPositiveButton("ARISE!",null).show();
-            else new AlertDialog.Builder(this).setTitle("CHEFE DETECTADO").setMessage(name+" está à sua espera. Se vencer, poderá recrutá-lo.").setNegativeButton("VOLTAR",null).setPositiveButton("ENFRENTAR",(x,y)->fightBoss(name,name.equals("Baruka")?"Elfo de Gelo":"Cavaleiro Vermelho",req,false)).show();
+            else startSpecialEncounter(name,req);
         }).setNegativeButton("FECHAR",null).show();
+    }
+
+    private String[] alliesFor(String boss) {
+        return boss.equals("Baruka") ? barukaAllies : igrisAllies;
+    }
+
+    private void startSpecialEncounter(String boss,int req) {
+        String[] allies=alliesFor(boss);
+        ArrayList<String> remaining=new ArrayList<>();
+        for(String ally:allies) if(!defeatedAllies.contains(boss+":"+ally)) remaining.add(ally);
+        if(!remaining.isEmpty()) {
+            String next=remaining.get(0);
+            new AlertDialog.Builder(this).setTitle("TROPA DE "+boss.toUpperCase(Locale.ROOT))
+                .setMessage("Antes de enfrentar "+boss+", você precisa derrotar "+remaining.size()+" aliado(s).\n\nPróximo inimigo: "+next+"\n\nAo vencer, poderá recrutar essa sombra!")
+                .setNegativeButton("RECUAR",null)
+                .setPositiveButton("ENFRENTAR ALIADO",(d,w)->fightAlly(boss,next,req)).show();
+        } else {
+            new AlertDialog.Builder(this).setTitle("CHEFE ISOLADO!")
+                .setMessage("Todos os aliados foram derrotados e recrutados. "+boss+" está esperando por você!")
+                .setNegativeButton("DEPOIS",null)
+                .setPositiveButton("ENFRENTAR "+boss.toUpperCase(Locale.ROOT),(d,w)->fightBoss(boss,boss.equals("Baruka")?"Elfo de Gelo":"Cavaleiro Vermelho",req,false)).show();
+        }
+    }
+
+    private void fightAlly(String boss,String ally,int req) {
+        if(defeatedAllies.contains(boss+":"+ally)) { startSpecialEncounter(boss,req); return; }
+        int gained=25+random.nextInt(26), earned=10+random.nextInt(16);
+        xp+=gained; coins+=earned;
+        defeatedAllies.add(boss+":"+ally);
+        shadows.add(ally);
+        while(xp>=100) { xp-=100; level++; }
+        prefs.edit().putInt("xp",xp).putInt("coins",coins).putInt("level",level)
+            .putStringSet("defeated_allies",new HashSet<>(defeatedAllies))
+            .putStringSet("shadow_army",new HashSet<>(shadows))\n            .putStringSet("defeated_allies",new HashSet<>(defeatedAllies)).apply();
+        refresh();
+        new AlertDialog.Builder(this).setTitle("ALIADO DERROTADO!")
+            .setMessage(ally+" foi derrotado e agora faz parte do seu Exército das Sombras!\n\n+"+gained+" XP\n+"+earned+" moedas\n\nAliados restantes: "+(alliesFor(boss).length-countDefeatedAllies(boss)))
+            .setPositiveButton("ARISE!",(d,w)->startSpecialEncounter(boss,req)).show();
+    }
+
+    private int countDefeatedAllies(String boss) {
+        int count=0;
+        for(String ally:alliesFor(boss)) if(defeatedAllies.contains(boss+":"+ally)) count++;
+        return count;
     }
 
     private void showInfernalCastle() {
