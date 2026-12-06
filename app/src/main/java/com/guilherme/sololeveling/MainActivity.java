@@ -2,6 +2,10 @@ package com.guilherme.sololeveling;
 
 import android.app.Activity;
 import android.app.AlertDialog;
+import android.app.AlarmManager;
+import android.app.PendingIntent;
+import android.content.Intent;
+import android.os.Build;
 import android.os.Bundle;
 import android.graphics.Color;
 import android.graphics.Typeface;
@@ -49,6 +53,27 @@ public class MainActivity extends Activity {
         defeatedMonarchs.addAll(prefs.getStringSet("defeated_monarchs", new HashSet<>()));
         shadows.addAll(prefs.getStringSet("shadow_army", new HashSet<>()));
         buildScreen();
+        configureDailyAlarm();
+    }
+
+
+    private void configureDailyAlarm() {
+        if (Build.VERSION.SDK_INT >= 33 && checkSelfPermission("android.permission.POST_NOTIFICATIONS") != android.content.pm.PackageManager.PERMISSION_GRANTED) {
+            requestPermissions(new String[]{"android.permission.POST_NOTIFICATIONS"}, 501);
+        }
+        AlarmManager am=(AlarmManager)getSystemService(ALARM_SERVICE);
+        if (Build.VERSION.SDK_INT >= 31 && !am.canScheduleExactAlarms()) {
+            new AlertDialog.Builder(this).setTitle("PERMISSÃO DO DESPERTADOR")
+                .setMessage("Permita alarmes e lembretes exatos para o Sistema tocar às 11:00.")
+                .setNegativeButton("DEPOIS",null)
+                .setPositiveButton("PERMITIR",(d,w)->{
+                    Intent i=new Intent(android.provider.Settings.ACTION_REQUEST_SCHEDULE_EXACT_ALARM);
+                    startActivity(i);
+                }).show();
+            return;
+        }
+        AlarmReceiver.scheduleNext(this);
+        Toast.makeText(this,"Despertador ativado para todos os dias às 11:00! ⚔️",Toast.LENGTH_LONG).show();
     }
 
     private int dp(float v) { return (int)(v * getResources().getDisplayMetrics().density + .5f); }
@@ -120,6 +145,12 @@ public class MainActivity extends Activity {
         dailyBar.setMax(3); dailyBar.setProgressTintList(android.content.res.ColorStateList.valueOf(Color.rgb(73,190,145)));
         daily.addView(dailyBar,new LinearLayout.LayoutParams(-1,dp(7)));
         for(int i=0;i<3;i++) addTask(i);
+        heading("LEMBRETE DO SISTEMA");
+        LinearLayout alarmCard=card();
+        alarmCard.addView(text("DESPERTADOR DIÁRIO • 11:00",17,Color.WHITE,true));
+        alarmCard.addView(text("O Sistema vai tocar todos os dias para convocar você.",12,Color.rgb(164,180,211),false));
+        Button alarmBtn=button("ATIVAR / REATIVAR DESPERTADOR");
+        alarmBtn.setOnClickListener(v -> configureDailyAlarm());
         heading("PORTAIS E DUNGEONS");
         LinearLayout dungeonCard=card();
         TextView dungeonInfo=text("Entre em portais, enfrente chefes e conquiste recompensas. Dungeons de rank mais alto exigem mais experiência.",13,Color.rgb(180,198,230),false);
