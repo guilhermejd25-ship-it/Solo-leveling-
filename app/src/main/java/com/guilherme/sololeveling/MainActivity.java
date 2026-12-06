@@ -73,10 +73,22 @@ public class MainActivity extends Activity {
         root.setPadding(dp(20),dp(24),dp(20),dp(24)); root.setBackgroundColor(Color.rgb(5,8,20));
         scroll.addView(root);
         ImageView cover = new ImageView(this);
-        cover.setImageResource(R.drawable.sung_jin_woo_cover);
         cover.setScaleType(ImageView.ScaleType.CENTER_CROP);
         cover.setBackground(shape(Color.rgb(16,25,49),16,Color.rgb(48,78,135)));
         cover.setClipToOutline(true);
+        try {
+            android.graphics.Bitmap coverBitmap = BitmapFactory.decodeResource(getResources(), R.drawable.sung_jin_woo_cover);
+            if (coverBitmap != null) {
+                cover.setImageBitmap(coverBitmap);
+            } else {
+                cover.setImageDrawable(null);
+                cover.setBackground(shape(Color.rgb(16,25,49),16,Color.rgb(84,139,235)));
+            }
+        } catch (Exception imageError) {
+            cover.setImageDrawable(null);
+            cover.setBackground(shape(Color.rgb(16,25,49),16,Color.rgb(84,139,235)));
+        }
+        cover.setVisibility(android.view.View.VISIBLE);
         LinearLayout.LayoutParams coverParams = new LinearLayout.LayoutParams(-1,dp(205));
         coverParams.bottomMargin = dp(16);
         root.addView(cover, coverParams);
