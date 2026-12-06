@@ -77,16 +77,18 @@ public class MainActivity extends Activity {
         cover.setBackground(shape(Color.rgb(16,25,49),16,Color.rgb(48,78,135)));
         cover.setClipToOutline(true);
         try {
-            android.graphics.Bitmap coverBitmap = BitmapFactory.decodeResource(getResources(), R.drawable.sung_jin_woo_cover);
-            if (coverBitmap != null) {
-                cover.setImageBitmap(coverBitmap);
-            } else {
-                cover.setImageDrawable(null);
-                cover.setBackground(shape(Color.rgb(16,25,49),16,Color.rgb(84,139,235)));
-            }
+            java.io.InputStream coverStream = getAssets().open("sung_jin_woo_cover.b64");
+            java.io.ByteArrayOutputStream coverBytes = new java.io.ByteArrayOutputStream();
+            byte[] buffer = new byte[4096];
+            int read;
+            while ((read = coverStream.read(buffer)) != -1) coverBytes.write(buffer, 0, read);
+            coverStream.close();
+            byte[] imageData = android.util.Base64.decode(coverBytes.toString("UTF-8"), android.util.Base64.DEFAULT);
+            android.graphics.Bitmap coverBitmap = BitmapFactory.decodeByteArray(imageData, 0, imageData.length);
+            if (coverBitmap != null) cover.setImageBitmap(coverBitmap);
+            else cover.setImageDrawable(null);
         } catch (Exception imageError) {
             cover.setImageDrawable(null);
-            cover.setBackground(shape(Color.rgb(16,25,49),16,Color.rgb(84,139,235)));
         }
         cover.setVisibility(android.view.View.VISIBLE);
         LinearLayout.LayoutParams coverParams = new LinearLayout.LayoutParams(-1,dp(205));
