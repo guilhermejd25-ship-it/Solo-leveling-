@@ -93,9 +93,9 @@ public class MainActivity extends Activity {
         heading("INVENTÁRIO");
         LinearLayout inv=card();
         inventoryText=text("",13,Color.rgb(213,224,245),false); inv.addView(inventoryText);
-        Button statusBtn=button("VER STATUS E ATRIBUTOS"); root.addView(statusBtn);
+        Button statusBtn=button("VER STATUS E ATRIBUTOS");
         statusBtn.setOnClickListener(v -> showStatus());
-        Button invBtn=button("ABRIR INVENTÁRIO"); root.addView(invBtn);
+        Button invBtn=button("ABRIR INVENTÁRIO");
         invBtn.setOnClickListener(v -> showInventory());
         TextView note=text("As missões são metas de referência. Adapte ao seu nível, faça pausas e pare se sentir dor ou mal-estar.",11,Color.rgb(143,158,187),false);
         note.setPadding(0,dp(16),0,0); root.addView(note);
