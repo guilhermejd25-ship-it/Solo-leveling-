@@ -11,3 +11,6 @@ As metas podem ser divididas em partes e adaptadas ao seu condicionamento. Desca
 
 ## Gerar APK
 O GitHub Actions compila automaticamente o APK de debug a cada envio para a branch main. O arquivo fica em **Actions → Build Android APK → Artifacts**.
+
+
+Build automático configurado pelo GitHub Actions.
