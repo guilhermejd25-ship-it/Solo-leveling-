@@ -294,7 +294,8 @@ public class MainActivity extends Activity {
         while(xp>=100) { xp-=100; level++; }
         prefs.edit().putInt("xp",xp).putInt("coins",coins).putInt("level",level)
             .putStringSet("defeated_allies",new HashSet<>(defeatedAllies))
-            .putStringSet("shadow_army",new HashSet<>(shadows))\n            .putStringSet("defeated_allies",new HashSet<>(defeatedAllies)).apply();
+            .putStringSet("shadow_army",new HashSet<>(shadows))
+            .putStringSet("defeated_allies",new HashSet<>(defeatedAllies)).apply();
         refresh();
         new AlertDialog.Builder(this).setTitle("ALIADO DERROTADO!")
             .setMessage(ally+" foi derrotado e agora faz parte do seu Exército das Sombras!\n\n+"+gained+" XP\n+"+earned+" moedas\n\nAliados restantes: "+(alliesFor(boss).length-countDefeatedAllies(boss)))
