@@ -6,6 +6,7 @@ import android.os.Bundle;
 import android.graphics.Color;
 import android.graphics.Typeface;
 import android.graphics.drawable.GradientDrawable;
+import android.graphics.BitmapFactory;
 import android.view.Gravity;
 import android.widget.*;
 import android.content.SharedPreferences;
@@ -71,6 +72,14 @@ public class MainActivity extends Activity {
         root=new LinearLayout(this); root.setOrientation(LinearLayout.VERTICAL);
         root.setPadding(dp(20),dp(24),dp(20),dp(24)); root.setBackgroundColor(Color.rgb(5,8,20));
         scroll.addView(root);
+        ImageView cover = new ImageView(this);
+        cover.setImageResource(R.drawable.sung_jin_woo_cover);
+        cover.setScaleType(ImageView.ScaleType.CENTER_CROP);
+        cover.setBackground(shape(Color.rgb(16,25,49),16,Color.rgb(48,78,135)));
+        cover.setClipToOutline(true);
+        LinearLayout.LayoutParams coverParams = new LinearLayout.LayoutParams(-1,dp(205));
+        coverParams.bottomMargin = dp(16);
+        root.addView(cover, coverParams);
         root.addView(text("JANELA DO SISTEMA  •  CAÇADOR",11,Color.rgb(111,160,255),true));
         TextView title=text("SOLO LEVELING",29,Color.WHITE,true); title.setPadding(0,dp(6),0,dp(2)); root.addView(title);
         root.addView(text("O despertar começa com suas escolhas.",13,Color.rgb(164,180,211),false));
@@ -90,6 +99,12 @@ public class MainActivity extends Activity {
         dailyBar.setMax(3); dailyBar.setProgressTintList(android.content.res.ColorStateList.valueOf(Color.rgb(73,190,145)));
         daily.addView(dailyBar,new LinearLayout.LayoutParams(-1,dp(7)));
         for(int i=0;i<3;i++) addTask(i);
+        heading("PORTAIS E DUNGEONS");
+        LinearLayout dungeonCard=card();
+        TextView dungeonInfo=text("Entre em portais, enfrente chefes e conquiste recompensas. Dungeons de rank mais alto exigem mais experiência.",13,Color.rgb(180,198,230),false);
+        dungeonCard.addView(dungeonInfo);
+        Button dungeonBtn=button("EXPLORAR DUNGEONS");
+        dungeonBtn.setOnClickListener(v -> showDungeons());
         heading("INVENTÁRIO");
         LinearLayout inv=card();
         inventoryText=text("",13,Color.rgb(213,224,245),false); inv.addView(inventoryText);
@@ -128,6 +143,45 @@ public class MainActivity extends Activity {
             new AlertDialog.Builder(this).setTitle("BAÚ DESBLOQUEADO!").setMessage("Missão concluída: "+titles[task]+"\n\n"+reward).setPositiveButton("Coletar",null).show();
         });
     }
+    private void showDungeons() {
+        String[] names={"Dungeon Rank E","Dungeon Rank D","Dungeon Rank C","Dungeon Rank B","Dungeon Rank A","Dungeon Rank S"};
+        int[] required={1,3,7,12,20,30};
+        String[] bosses={"Guerreiro Goblin","Cavaleiro de Pedra","Aranha Gigante","Guardião das Chamas","Comandante das Sombras","Monarca das Sombras"};
+        int selected=-1;
+        for(int i=0;i<required.length;i++) if(level>=required[i]) selected=i;
+        String[] options=new String[names.length];
+        for(int i=0;i<names.length;i++) options[i]=names[i]+"  •  "+(level>=required[i]?"DISPONÍVEL":"Bloqueada (nível "+required[i]+")");
+        new AlertDialog.Builder(this).setTitle("PORTAIS DE DUNGEON")
+            .setItems(options,(dialog,which)->{
+                if(level<required[which]) {
+                    new AlertDialog.Builder(this).setTitle("PORTAL BLOQUEADO")
+                        .setMessage("Alcance o nível "+required[which]+" para entrar nesta dungeon. Continue no seu ritmo!")
+                        .setPositiveButton("Entendi",null).show();
+                } else enterDungeon(names[which],bosses[which],which);
+            }).setNegativeButton("Fechar",null).show();
+    }
+
+    private void enterDungeon(String dungeon,String boss,int rankIndex) {
+        new AlertDialog.Builder(this).setTitle(dungeon)
+            .setMessage("Portal aberto!\nChefe detectado: "+boss+"\n\nDeseja iniciar esta missão de fantasia?")
+            .setNegativeButton("Voltar",null)
+            .setPositiveButton("ENFRENTAR CHEFE",(d,w)->{
+                int gained=35+rankIndex*15+random.nextInt(16);
+                int earned=15+rankIndex*10;
+                xp+=gained; coins+=earned;
+                String item=loot[random.nextInt(loot.length)];
+                if(!item.equals("Moedas do Sistema")) inventory.add(item);
+                while(xp>=100){xp-=100;level++;}
+                prefs.edit().putInt("xp",xp).putInt("coins",coins).putInt("level",level)
+                    .putStringSet("inventory",new HashSet<>(inventory)).apply();
+                refresh();
+                String reward="+"+gained+" XP\n+"+earned+" moedas\n"+(item.equals("Moedas do Sistema")?"Bônus de moedas!":"Item encontrado: "+item);
+                new AlertDialog.Builder(this).setTitle("CHEFE DERROTADO!")
+                    .setMessage("Dungeon concluída!\n\n"+reward)
+                    .setPositiveButton("Coletar",null).show();
+            }).show();
+    }
+
     private String rank(){ if(level>=30)return "S"; if(level>=20)return "A"; if(level>=12)return "B"; if(level>=7)return "C"; if(level>=3)return "D"; return "E"; }
     private void refresh(){
         if(levelText==null)return;
