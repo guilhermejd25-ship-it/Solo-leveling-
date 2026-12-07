@@ -27,6 +27,7 @@ public class HunterCodexActivity extends Activity {
     private int required(int l){return 100+(Math.max(1,l)-1)*25;}
     private void gainXp(int amount){int l=p.getInt("level",1),x=p.getInt("xp",0)+amount;int gained=0;while(x>=required(l)){x-=required(l);l++;gained++;}coins=p.getInt("coins",0);p.edit().putInt("level",l).putInt("xp",x).apply();if(gained>0)new AlertDialog.Builder(this).setTitle("LEVEL UP! +"+gained).setMessage("Você alcançou o nível "+l+". O próximo nível exige "+required(l)+" XP.").setPositiveButton("CONTINUAR",null).show();}
     @Override public void onCreate(Bundle b){super.onCreate(b);getWindow().addFlags(android.view.WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);p=getSharedPreferences("hunter_system",MODE_PRIVATE);getWindow().setStatusBarColor(BG);getWindow().setNavigationBarColor(BG);render();}
+    @Override protected void onResume(){super.onResume();if(p!=null)render();}
     private void render(){
         level=p.getInt("level",1);xp=p.getInt("xp",0);coins=p.getInt("coins",0);
         ScrollView scroll=new ScrollView(this);root=new LinearLayout(this);root.setOrientation(1);root.setPadding(dp(18),dp(20),dp(18),dp(30));root.setBackgroundColor(BG);scroll.addView(root);
