@@ -4,6 +4,7 @@ import android.app.Activity;
 import android.app.AlertDialog;
 import android.app.AlarmManager;
 import android.app.PendingIntent;
+import android.os.CountDownTimer;
 import android.content.Intent;
 import android.os.Build;
 import android.os.Bundle;
@@ -57,6 +58,7 @@ public class MainActivity extends Activity {
         shadows.addAll(prefs.getStringSet("shadow_army", new HashSet<>()));
         defeatedAllies.addAll(prefs.getStringSet("defeated_allies", new HashSet<>()));
         buildScreen();
+        maybeShowSecretMission(today);
         configureDailyAlarm();
     }
 
@@ -65,6 +67,51 @@ public class MainActivity extends Activity {
         super.onResume();
         AlarmManager manager=(AlarmManager)getSystemService(ALARM_SERVICE);
         if (Build.VERSION.SDK_INT < 31 || manager.canScheduleExactAlarms()) AlarmReceiver.scheduleNext(this);
+    }
+
+    private void maybeShowSecretMission(String today) {
+        if (prefs.getBoolean("secret_seen_"+today,false)) return;
+        // Evento surpresa em alguns dias, sem obrigação nem penalidade.
+        Random dailyRandom = new Random(today.hashCode() * 31L + 7L);
+        if (dailyRandom.nextInt(3) != 0) return;
+        prefs.edit().putBoolean("secret_seen_"+today,true).apply();
+        String[] missions = {
+            "PAUSA DO CAÇADOR: faça uma caminhada tranquila e curta, no seu ritmo.",
+            "RECUPERAÇÃO SOMBRIA: experimente alguns movimentos leves de mobilidade, sem forçar.",
+            "RESET DO SISTEMA: faça uma pausa, respire com calma e alongue suavemente apenas se for confortável."
+        };
+        String mission = missions[dailyRandom.nextInt(missions.length)];
+        new AlertDialog.Builder(this).setTitle("⚠ MISSÃO SECRETA DETECTADA")
+            .setMessage(mission+"\\n\\nVocê tem 20 minutos a partir do momento em que aceitar. É opcional: pode ignorar ou encerrar quando quiser. Dia de descanso continua sendo descanso.")
+            .setNegativeButton("IGNORAR",null)
+            .setPositiveButton("ACEITAR MISSÃO",(d,w)->startSecretTimer(mission)).show();
+    }
+
+    private void startSecretTimer(String mission) {
+        final TextView timerText = text("20:00",32,Color.rgb(112,174,255),true);
+        timerText.setGravity(Gravity.CENTER);
+        LinearLayout panel = new LinearLayout(this);
+        panel.setOrientation(LinearLayout.VERTICAL);
+        panel.setPadding(dp(18),dp(12),dp(18),dp(8));
+        panel.addView(text(mission,15,Color.WHITE,false));
+        panel.addView(timerText,new LinearLayout.LayoutParams(-1,dp(64)));
+        final AlertDialog dialog = new AlertDialog.Builder(this).setTitle("MISSÃO SECRETA • 20 MIN")
+            .setView(panel).setNegativeButton("ENCERRAR", (x,y)->{}).create();
+        CountDownTimer timer = new CountDownTimer(20*60*1000L,1000L) {
+            @Override public void onTick(long millis) {
+                long seconds=millis/1000;
+                timerText.setText(String.format(Locale.US,"%02d:%02d",seconds/60,seconds%60));
+            }
+            @Override public void onFinish() {
+                if(dialog.isShowing()) dialog.dismiss();
+                new AlertDialog.Builder(MainActivity.this).setTitle("MISSÃO ENCERRADA")
+                    .setMessage("Tempo concluído. Valeu por reservar um momento para recuperação! Se não fez a atividade, tudo bem também.")
+                    .setPositiveButton("OK",null).show();
+            }
+        };
+        dialog.setOnDismissListener(v->timer.cancel());
+        dialog.setOnShowListener(v->timer.start());
+        dialog.show();
     }
 
     private void configureDailyAlarm() {
