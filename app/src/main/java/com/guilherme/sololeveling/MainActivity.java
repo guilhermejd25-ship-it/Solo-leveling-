@@ -3,6 +3,10 @@ package com.guilherme.sololeveling;
 import android.app.*;
 import android.content.*;
 import android.graphics.Color;
+import android.graphics.BitmapFactory;
+import android.util.Base64;
+import java.io.InputStream;
+import java.io.ByteArrayOutputStream;
 import android.graphics.Typeface;
 import android.graphics.drawable.GradientDrawable;
 import android.os.*;
@@ -51,22 +55,36 @@ public class MainActivity extends Activity {
         root.setPadding(dp(22),dp(24),dp(22),dp(24));
         root.setBackground(new GradientDrawable(GradientDrawable.Orientation.TOP_BOTTOM,
             new int[]{0xFF080416,0xFF170B36,0xFF05030D}));
-        int imageId=getResources().getIdentifier("sung_jin_woo_cover","drawable",getPackageName());
-        if(imageId!=0){
-            ImageView art=new ImageView(this);
-            art.setImageResource(imageId);
-            art.setScaleType(ImageView.ScaleType.CENTER_CROP);
-            art.setBackground(bg(0xFF09051B,0xFF865BFF,18));
-            art.setClipToOutline(true);
+
+        ImageView art=new ImageView(this);
+        art.setScaleType(ImageView.ScaleType.FIT_CENTER);
+        art.setBackground(bg(0xFF09051B,0xFF865BFF,18));
+        art.setClipToOutline(true);
+        boolean imageLoaded=false;
+        try {
+            InputStream in=getAssets().open("sung_jin_woo_cover.b64");
+            ByteArrayOutputStream out=new ByteArrayOutputStream();
+            byte[] buffer=new byte[4096]; int count;
+            while((count=in.read(buffer))!=-1)out.write(buffer,0,count);
+            in.close();
+            byte[] imageBytes=Base64.decode(out.toByteArray(),Base64.DEFAULT);
+            android.graphics.Bitmap bitmap=BitmapFactory.decodeByteArray(imageBytes,0,imageBytes.length);
+            if(bitmap!=null){art.setImageBitmap(bitmap);imageLoaded=true;}
+        } catch(Exception ignored) {}
+        if(!imageLoaded){
+            int imageId=getResources().getIdentifier("sung_jin_woo_cover","drawable",getPackageName());
+            if(imageId!=0){art.setImageResource(imageId);imageLoaded=true;}
+        }
+        if(imageLoaded){
             LinearLayout.LayoutParams artParams=new LinearLayout.LayoutParams(-1,0,1.0f);
-            artParams.bottomMargin=dp(22);
+            artParams.bottomMargin=dp(18);
             root.addView(art,artParams);
         } else {
             TextView title=label("SOLO LEVELING",34,0xFFBFA5FF,true);
             title.setGravity(Gravity.CENTER);
             root.addView(title,new LinearLayout.LayoutParams(-1,0,1.0f));
         }
-        TextView creator=label("GUILHERME MESSIAS CASTRO DOS SANTOS",14,Color.WHITE,true);
+        TextView creator=label("Criado por Guilherme Messias Castro dos Santos",14,Color.WHITE,true);
         creator.setGravity(Gravity.CENTER);
         creator.setPadding(dp(4),dp(8),dp(4),dp(18));
         root.addView(creator,new LinearLayout.LayoutParams(-1,-2));
