@@ -133,11 +133,13 @@ public class ExerciseCameraActivity extends ComponentActivity {
         PoseLandmark rightWrist=pose.getPoseLandmark(PoseLandmark.RIGHT_WRIST);
 
         PoseLandmark shoulder, hip, knee, elbow, wrist;
-        float leftScore = visibility(leftShoulder) + visibility(leftHip) + visibility(leftKnee);
-        float rightScore = visibility(rightShoulder) + visibility(rightHip) + visibility(rightKnee);
+        float leftScore, rightScore;
         if (exerciseType.equals("pushup")) {
-            leftScore += visibility(leftElbow) + visibility(leftWrist);
-            rightScore += visibility(rightElbow) + visibility(rightWrist);
+            leftScore = visibility(leftShoulder) + visibility(leftElbow) + visibility(leftWrist);
+            rightScore = visibility(rightShoulder) + visibility(rightElbow) + visibility(rightWrist);
+        } else {
+            leftScore = visibility(leftShoulder) + visibility(leftHip) + visibility(leftKnee);
+            rightScore = visibility(rightShoulder) + visibility(rightHip) + visibility(rightKnee);
         }
         if (leftScore >= rightScore) {
             shoulder=leftShoulder; hip=leftHip; knee=leftKnee;
@@ -147,18 +149,27 @@ public class ExerciseCameraActivity extends ComponentActivity {
             elbow=rightElbow; wrist=rightWrist;
         }
 
-        if (visibility(shoulder)<0.55f || visibility(hip)<0.55f ||
-            visibility(knee)<0.55f) {
+        if (exerciseType.equals("pushup")) {
+            if (visibility(shoulder)<0.50f || visibility(elbow)<0.50f || visibility(wrist)<0.50f) {
+                resetPoseFrames();
+                smoothedAngle=-1;
+                runOnUiThread(() -> instructionText.setText(
+                    "Mostre ombro, cotovelo e pulso de lado para a câmera."));
+                return;
+            }
+        } else if (visibility(shoulder)<0.50f || visibility(hip)<0.50f || visibility(knee)<0.50f) {
             resetPoseFrames();
+            smoothedAngle=-1;
             runOnUiThread(() -> instructionText.setText(
-                "Não consigo ver seu corpo inteiro. Afaste o celular e fique de lado."));
+                "Mostre ombro, quadril e joelho. Afaste o celular e fique de lado."));
             return;
         }
 
         double measuredAngle;
         if (exerciseType.equals("pushup")) {
-            if (visibility(elbow)<0.55f || visibility(wrist)<0.55f) {
+            if (visibility(elbow)<0.50f || visibility(wrist)<0.50f) {
                 resetPoseFrames();
+                smoothedAngle=-1;
                 runOnUiThread(() -> instructionText.setText(
                     "Mostre também o braço inteiro para a câmera."));
                 return;
