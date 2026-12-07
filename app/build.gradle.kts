@@ -10,8 +10,8 @@ android {
         applicationId = "com.guilherme.sololeveling"
         minSdk = 23
         targetSdk = 35
-        versionCode = 9
-        versionName = "ULTIMATE 5.0"
+        versionCode = 10
+        versionName = "ULTIMATE 6.0 • ASCENSION"
     }
 }
 
