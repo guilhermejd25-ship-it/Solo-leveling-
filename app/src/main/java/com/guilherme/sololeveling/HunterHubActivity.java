@@ -22,7 +22,8 @@ public class HunterHubActivity extends Activity {
     private final int[] skillLevels={3,7,12,20};
     private final String[] titles={"Caçador Recém-Desperto","Lobo Solitário","Comandante das Sombras","Monarca das Sombras"};
     private int dp(float v){return (int)(v*getResources().getDisplayMetrics().density+.5f);}
-    @Override public void onCreate(Bundle b){super.onCreate(b);p=getSharedPreferences("hunter_system",MODE_PRIVATE);getWindow().setStatusBarColor(BG);getWindow().setNavigationBarColor(BG);render();}
+    @Override public void onCreate(Bundle b){super.onCreate(b);
+        getWindow().addFlags(android.view.WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);p=getSharedPreferences("hunter_system",MODE_PRIVATE);getWindow().setStatusBarColor(BG);getWindow().setNavigationBarColor(BG);render();}
     private GradientDrawable shape(int color,int stroke,int radius){GradientDrawable d=new GradientDrawable();d.setColor(color);d.setCornerRadius(dp(radius));if(stroke!=0)d.setStroke(dp(1),stroke);return d;}
     private TextView text(String s,int size,int color,boolean bold){TextView t=new TextView(this);t.setText(s);t.setTextSize(size);t.setTextColor(color);if(bold)t.setTypeface(Typeface.DEFAULT,Typeface.BOLD);return t;}
     private void addLine(LinearLayout box,String s,int size,int color,boolean bold){box.addView(text(s,size,color,bold));}
