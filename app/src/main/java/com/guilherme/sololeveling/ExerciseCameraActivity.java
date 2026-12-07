@@ -1,7 +1,6 @@
 package com.guilherme.sololeveling;
 
 import android.Manifest;
-import android.app.Activity;
 import android.content.pm.PackageManager;
 import android.os.Bundle;
 import android.util.Size;
@@ -12,6 +11,7 @@ import android.widget.TextView;
 import android.graphics.Color;
 import android.util.TypedValue;
 import androidx.annotation.NonNull;
+import androidx.activity.ComponentActivity;
 import androidx.camera.core.CameraSelector;
 import androidx.camera.core.ImageAnalysis;
 import androidx.camera.core.Preview;
@@ -29,7 +29,7 @@ import com.google.mlkit.vision.pose.PoseLandmark;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 
-public class ExerciseCameraActivity extends Activity {
+public class ExerciseCameraActivity extends ComponentActivity {
     private static final int CAMERA_PERMISSION = 901;
     private PreviewView previewView;
     private TextView countText, instructionText;
