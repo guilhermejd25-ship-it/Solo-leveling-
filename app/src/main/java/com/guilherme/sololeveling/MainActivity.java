@@ -1,421 +1,147 @@
 package com.guilherme.sololeveling;
 
-import android.app.Activity;
-import android.app.AlertDialog;
-import android.app.AlarmManager;
-import android.app.PendingIntent;
-import android.content.Intent;
-import android.os.Build;
-import android.os.Bundle;
+import android.app.*;
+import android.content.*;
 import android.graphics.Color;
 import android.graphics.Typeface;
 import android.graphics.drawable.GradientDrawable;
-import android.graphics.BitmapFactory;
-import android.view.Gravity;
+import android.os.*;
+import android.view.*;
 import android.widget.*;
-import android.content.SharedPreferences;
 import java.text.SimpleDateFormat;
 import java.util.*;
 
 public class MainActivity extends Activity {
-    private final String[] titles = {"100 flexões", "100 abdominais", "Correr 1 km"};
-    private final String[] details = {"Divida em séries e respeite seus limites.", "Faça com calma e mantenha a técnica.", "Caminhar também é uma opção para adaptar a meta."};
-    private final String[] loot = {"Poção de Energia", "Pedra de Evolução", "Anel do Caçador", "Fragmento Sombrio", "Moedas do Sistema"};
-    private final Random random = new Random();
+    private static final int BG=0xFF070B16, PANEL=0xFF111B30, BLUE=0xFF65A8FF, PURPLE=0xFF9A75FF, GOLD=0xFFFFD477, MUTED=0xFFAFBDD5;
+    private final String[] taskNames={"100 FLEXÕES","100 ABDOMINAIS","CORRER 1 KM"};
+    private final String[] loot={"Poção de Energia","Pedra de Evolução","Anel do Caçador","Fragmento Sombrio","Moedas do Sistema"};
+    private final String[] barukaAllies={"Batedor de Gelo","Arqueiro Élfico","Guerreiro Élfico"};
+    private final String[] igrisAllies={"Escudeiro Vermelho","Cavaleiro da Guarda","Comandante da Tropa"};
+    private final String[] monarchs={"Baran","Rakan","Sillad","Querehsha","Legia","Tarnak","Yogumunt","Antares"};
+    private final String[] monarchTitles={"Monarca das Chamas Brancas","Monarca das Presas","Monarca da Geada","Monarca das Pragas","Monarca do Princípio","Monarca do Corpo de Ferro","Monarca da Transfiguração","Monarca da Destruição"};
+    private final int[] monarchLevels={20,30,40,50,60,70,80,90};
+    private final Random random=new Random();
     private SharedPreferences prefs;
-    private LinearLayout root, statsCard;
-    private TextView levelText, xpText, coinText, rankText, inventoryText, progressText;
-    private ProgressBar xpBar, dailyBar;
-    private int xp, coins, level;
-    private final boolean[] completed = new boolean[3];
-    private final ArrayList<String> inventory = new ArrayList<>();
-    private final Set<String> defeatedMonarchs = new HashSet<>();
-    private final Set<String> shadows = new HashSet<>();
-    private final Set<String> defeatedAllies = new HashSet<>();
-    private final String[] barukaAllies = {"Batedor de Gelo","Arqueiro Élfico","Guerreiro Élfico"};
-    private final String[] igrisAllies = {"Escudeiro Vermelho","Cavaleiro da Guarda","Comandante da Tropa"};
-    private final String[] monarchNames = {"Baran","Rakan","Sillad","Querehsha","Legia","Tarnak","Yogumunt","Antares"};
-    private final String[] monarchTitles = {"Monarca das Chamas Brancas","Monarca das Presas","Monarca da Geada","Monarca das Pragas","Monarca do Princípio","Monarca do Corpo de Ferro","Monarca da Transfiguração","Monarca da Destruição"};
-    private final int[] monarchLevels = {20,30,40,50,60,70,80,90};
-
-    @Override public void onCreate(Bundle state) {
-        super.onCreate(state);
-        getWindow().setStatusBarColor(Color.rgb(5, 8, 20));
-        getWindow().setNavigationBarColor(Color.rgb(5, 8, 20));
-        prefs = getSharedPreferences("hunter_system", MODE_PRIVATE);
-        String today = new SimpleDateFormat("yyyyMMdd", Locale.US).format(new Date());
-        if (!today.equals(prefs.getString("date", ""))) {
-            prefs.edit().putString("date", today).putBoolean("task0", false).putBoolean("task1", false).putBoolean("task2", false).apply();
+    private LinearLayout page;
+    private int level,xp,coins,castleFloor;
+    private final boolean[] done=new boolean[3];
+    private final ArrayList<String> inventory=new ArrayList<>();
+    private final Set<String> shadows=new HashSet<>(), defeatedAllies=new HashSet<>(), defeatedMonarchs=new HashSet<>();
+    private int dp(float n){return (int)(n*getResources().getDisplayMetrics().density+.5f);}
+    @Override public void onCreate(Bundle b){
+        super.onCreate(b);
+        getWindow().setStatusBarColor(BG); getWindow().setNavigationBarColor(BG);
+        prefs=getSharedPreferences("hunter_system_v2",MODE_PRIVATE);
+        String today=today();
+        if(!today.equals(prefs.getString("date",""))){prefs.edit().putString("date",today).putBoolean("task0",false).putBoolean("task1",false).putBoolean("task2",false).apply();}
+        level=prefs.getInt("level",1);xp=prefs.getInt("xp",0);coins=prefs.getInt("coins",0);castleFloor=prefs.getInt("castle_floor",1);
+        for(int i=0;i<3;i++)done[i]=prefs.getBoolean("task"+i,false);
+        inventory.addAll(prefs.getStringSet("inventory",new HashSet<>()));
+        shadows.addAll(prefs.getStringSet("shadow_army",new HashSet<>()));
+        defeatedAllies.addAll(prefs.getStringSet("defeated_allies",new HashSet<>()));
+        defeatedMonarchs.addAll(prefs.getStringSet("defeated_monarchs",new HashSet<>()));
+        showHome(); maybeSecretMission(today); configureDailyAlarm(false);
+    }
+    private String today(){return new SimpleDateFormat("yyyyMMdd",Locale.US).format(new Date());}
+    private GradientDrawable bg(int color,int stroke,int radius){GradientDrawable d=new GradientDrawable();d.setColor(color);d.setCornerRadius(dp(radius));if(stroke!=0)d.setStroke(dp(1),stroke);return d;}
+    private TextView label(String s,int size,int color,boolean bold){TextView t=new TextView(this);t.setText(s);t.setTextSize(size);t.setTextColor(color);if(bold)t.setTypeface(Typeface.DEFAULT,Typeface.BOLD);return t;}
+    private void init(String eyebrow,String title,String subtitle){
+        ScrollView scroll=new ScrollView(this);page=new LinearLayout(this);page.setOrientation(1);page.setPadding(dp(18),dp(18),dp(18),dp(26));page.setBackgroundColor(BG);scroll.addView(page);
+        page.addView(label(eyebrow,11,BLUE,true));TextView h=label(title,27,Color.WHITE,true);h.setPadding(0,dp(5),0,dp(3));page.addView(h);TextView sub=label(subtitle,13,MUTED,false);sub.setPadding(0,0,0,dp(16));page.addView(sub);
+        setContentView(scroll);
+    }
+    private LinearLayout card(){
+        LinearLayout c=new LinearLayout(this);c.setOrientation(1);c.setPadding(dp(15),dp(14),dp(15),dp(14));c.setBackground(bg(PANEL,0xFF293B5C,17));
+        LinearLayout.LayoutParams p=new LinearLayout.LayoutParams(-1,-2);p.bottomMargin=dp(12);page.addView(c,p);return c;
+    }
+    private void section(String s){TextView t=label(s,12,BLUE,true);t.setPadding(dp(2),dp(12),0,dp(9));page.addView(t);}
+    private Button action(LinearLayout parent,String s,Runnable r){
+        Button b=new Button(this);b.setText(s);b.setTextColor(Color.WHITE);b.setTextSize(12);b.setAllCaps(false);b.setTypeface(Typeface.DEFAULT,Typeface.BOLD);b.setBackground(bg(0xFF254A82,0xFF477DC2,12));
+        LinearLayout.LayoutParams p=new LinearLayout.LayoutParams(-1,dp(48));p.topMargin=dp(7);parent.addView(b,p);b.setOnClickListener(v->r.run());return b;
+    }
+    private void line(LinearLayout p,String s,int size,int color,boolean bold){TextView t=label(s,size,color,bold);p.addView(t);}
+    private void save(){
+        SharedPreferences.Editor e=prefs.edit().putInt("level",level).putInt("xp",xp).putInt("coins",coins).putInt("castle_floor",castleFloor)
+            .putStringSet("inventory",new HashSet<>(inventory)).putStringSet("shadow_army",new HashSet<>(shadows))
+            .putStringSet("defeated_allies",new HashSet<>(defeatedAllies)).putStringSet("defeated_monarchs",new HashSet<>(defeatedMonarchs));
+        for(int i=0;i<3;i++)e.putBoolean("task"+i,done[i]);e.apply();
+    }
+    private String rank(){if(level>=100&&defeatedMonarchs.size()==8)return "MONARCA DAS SOMBRAS";if(level>=30)return "S";if(level>=20)return "A";if(level>=12)return "B";if(level>=7)return "C";if(level>=3)return "D";return "E";}
+    private void addXp(int amount){
+        xp+=amount;while(xp>=100){xp-=100;level++;new AlertDialog.Builder(this).setTitle("LEVEL UP!").setMessage("Você alcançou o nível "+level+".").setPositiveButton("CONTINUAR",null).show();}save();
+    }
+    private void reward(String source,int base){
+        int gained=base+random.nextInt(16),coinsWon=10+random.nextInt(21);addXp(gained);coins+=coinsWon;
+        String item=loot[random.nextInt(loot.length)];if(item.equals("Moedas do Sistema"))coins+=20;else inventory.add(item);save();
+        new AlertDialog.Builder(this).setTitle("RECOMPENSA DO SISTEMA").setMessage(source+"\n\n+"+gained+" XP\n+"+coinsWon+" moedas\n"+(item.equals("Moedas do Sistema")?"Bônus: +20 moedas": "Item: "+item)).setPositiveButton("COLETAR",null).show();
+    }
+    private void showHome(){
+        init("SISTEMA • PORTAL DO CAÇADOR","SOLO LEVELING","Seu despertar começa aqui. Evolua no seu ritmo.");
+        LinearLayout hero=card();line(hero,"CAÇADOR • PATENTE "+rank(),12,GOLD,true);line(hero,"NÍVEL "+level,28,Color.WHITE,true);
+        line(hero,"EXPERIÊNCIA  "+xp+" / 100 XP",12,MUTED,false);
+        ProgressBar xpbar=new ProgressBar(this,null,android.R.attr.progressBarStyleHorizontal);xpbar.setMax(100);xpbar.setProgress(xp);xpbar.setProgressTintList(android.content.res.ColorStateList.valueOf(BLUE));hero.addView(xpbar,new LinearLayout.LayoutParams(-1,dp(8)));
+        line(hero,"◈  "+coins+" MOEDAS",14,GOLD,true);
+        section("MISSÕES DIÁRIAS");
+        LinearLayout tasks=card();int completed=0;for(boolean v:done)if(v)completed++;
+        line(tasks,"PROGRESSO  "+completed+" / 3",16,Color.WHITE,true);
+        for(int i=0;i<3;i++){
+            final int task=i;CheckBox cb=new CheckBox(this);cb.setText(taskNames[i]);cb.setTextColor(Color.WHITE);cb.setTextSize(14);cb.setChecked(done[i]);cb.setEnabled(!done[i]);tasks.addView(cb);
+            TextView hint=label(i==0?"Adapte as séries ao seu nível e faça pausas.":i==1?"Movimentos confortáveis, sem forçar.":"Caminhada também pode ser uma adaptação.",11,MUTED,false);hint.setPadding(dp(34),0,0,dp(4));tasks.addView(hint);
+            if(i<2)action(tasks,"ABRIR CONTADOR DE CÂMERA",()->openCamera(task));
+            cb.setOnCheckedChangeListener((v,checked)->{if(checked)completeTask(task);});
         }
-        xp = prefs.getInt("xp", 0);
-        coins = prefs.getInt("coins", 0);
-        level = prefs.getInt("level", 1);
-        for (int i=0;i<3;i++) completed[i] = prefs.getBoolean("task"+i, false);
-        Set<String> saved = prefs.getStringSet("inventory", new HashSet<>());
-        inventory.addAll(saved);
-        defeatedMonarchs.addAll(prefs.getStringSet("defeated_monarchs", new HashSet<>()));
-        shadows.addAll(prefs.getStringSet("shadow_army", new HashSet<>()));
-        defeatedAllies.addAll(prefs.getStringSet("defeated_allies", new HashSet<>()));
-        buildScreen();
-        maybeShowSecretMission(today);
-        configureDailyAlarm();
+        section("ATALHOS DO SISTEMA");
+        LinearLayout menu=card();
+        action(menu,"PORTAIS E DUNGEONS",()->showDungeons());
+        action(menu,"CHEFES ESPECIAIS • BARUKA E IGRIS",()->showSpecialBosses());
+        action(menu,"CASTELO INFERNAL • "+castleFloor+"/100",()->showCastle());
+        action(menu,"CAMPANHA DOS 8 MONARCAS",()->showMonarchs());
+        action(menu,"EXÉRCITO DAS SOMBRAS",()->showArmy());
+        action(menu,"INVENTÁRIO E BAÚS",()->showInventory());
+        action(menu,"STATUS E ATRIBUTOS",()->showStatus());
+        section("LEMBRETE DO SISTEMA");
+        LinearLayout alarm=card();line(alarm,"DESPERTADOR DIÁRIO • 11:00",15,Color.WHITE,true);line(alarm,"Um lembrete para conferir suas missões. Você pode desativar ou ignorar.",12,MUTED,false);
+        action(alarm,"ATIVAR / REATIVAR DESPERTADOR",()->configureDailyAlarm(true));
+        TextView foot=label("Missões são metas de jogo, não obrigações. Descanse, adapte e pare se sentir dor ou mal-estar.",11,MUTED,false);foot.setPadding(dp(3),dp(6),dp(3),0);page.addView(foot);
     }
-
-
-    @Override protected void onResume() {
-        super.onResume();
-        AlarmManager manager=(AlarmManager)getSystemService(ALARM_SERVICE);
-        if (Build.VERSION.SDK_INT < 31 || manager.canScheduleExactAlarms()) AlarmReceiver.scheduleNext(this);
-    }
-
-    private void maybeShowSecretMission(String today) {
-        Calendar calendar = Calendar.getInstance();
-        int weekday = calendar.get(Calendar.DAY_OF_WEEK);
-        // Sábado e domingo são os dias reservados para eventos secretos leves.
-        if (weekday != Calendar.SATURDAY && weekday != Calendar.SUNDAY) return;
-        if (prefs.getBoolean("secret_seen_"+today,false)) return;
-        Random dailyRandom = new Random(today.hashCode() * 31L + 7L);
-        if (dailyRandom.nextInt(3) != 0) return;
-        prefs.edit().putBoolean("secret_seen_"+today,true).apply();
-        String[] missions = {
-            "DESAFIO DA SOMBRA: faça uma sequência curta de movimentos de mobilidade, sem forçar.",
-            "MISSÃO SILENCIOSA: pratique equilíbrio parado por alguns instantes, perto de um apoio seguro.",
-            "RECUPERAÇÃO DO CAÇADOR: faça alongamentos leves e confortáveis, sem dor.",
-            "PATRULHA TRANQUILA: caminhe um pouco em ritmo confortável."
-        };
-        String mission = missions[dailyRandom.nextInt(missions.length)];
-        new AlertDialog.Builder(this).setTitle("⚠ MISSÃO SECRETA DETECTADA")
-            .setMessage(mission+"\\n\\nMissão opcional de dia de descanso. Faça no seu ritmo ou ignore. Não existe cronômetro nem punição.")
-            .setNegativeButton("IGNORAR",null)
-            .setPositiveButton("ACEITAR", (d,w)->new AlertDialog.Builder(this)
-                .setTitle("MISSÃO ACEITA")
-                .setMessage("Boa! Complete quando quiser, sem pressa. Se estiver cansado ou sentir desconforto, pode parar.")
-                .setPositiveButton("OK",null).show())
-            .show();
-    }
-
-    private void configureDailyAlarm() {
-        if (Build.VERSION.SDK_INT >= 33 && checkSelfPermission("android.permission.POST_NOTIFICATIONS") != android.content.pm.PackageManager.PERMISSION_GRANTED) {
-            requestPermissions(new String[]{"android.permission.POST_NOTIFICATIONS"}, 501);
-        }
-        AlarmManager am=(AlarmManager)getSystemService(ALARM_SERVICE);
-        if (Build.VERSION.SDK_INT >= 31 && !am.canScheduleExactAlarms()) {
-            new AlertDialog.Builder(this).setTitle("PERMISSÃO DO DESPERTADOR")
-                .setMessage("Permita alarmes e lembretes exatos para o Sistema tocar às 11:00.")
-                .setNegativeButton("DEPOIS",null)
-                .setPositiveButton("PERMITIR",(d,w)->{
-                    Intent i=new Intent(android.provider.Settings.ACTION_REQUEST_SCHEDULE_EXACT_ALARM);
-                    startActivity(i);
-                }).show();
-            return;
-        }
-        AlarmReceiver.scheduleNext(this);
-        Toast.makeText(this,"Despertador ativado para todos os dias às 11:00! ⚔️",Toast.LENGTH_LONG).show();
-    }
-
-    private int dp(float v) { return (int)(v * getResources().getDisplayMetrics().density + .5f); }
-    private GradientDrawable shape(int color, int radius, int stroke) {
-        GradientDrawable d = new GradientDrawable();
-        d.setColor(color); d.setCornerRadius(dp(radius));
-        if (stroke != 0) d.setStroke(dp(1), stroke);
-        return d;
-    }
-    private TextView text(String value, int size, int color, boolean bold) {
-        TextView t = new TextView(this); t.setText(value); t.setTextSize(size); t.setTextColor(color);
-        if (bold) t.setTypeface(Typeface.DEFAULT, Typeface.BOLD);
-        return t;
-    }
-    private LinearLayout card() {
-        LinearLayout c = new LinearLayout(this); c.setOrientation(LinearLayout.VERTICAL);
-        c.setPadding(dp(16),dp(14),dp(16),dp(14));
-        c.setBackground(shape(Color.rgb(16,25,49),16,Color.rgb(48,78,135)));
-        LinearLayout.LayoutParams p = new LinearLayout.LayoutParams(-1,-2); p.bottomMargin=dp(12);
-        root.addView(c,p); return c;
-    }
-    private void heading(String s) {
-        TextView t=text(s,13,Color.rgb(119,165,255),true);
-        t.setPadding(dp(2),dp(12),0,dp(10)); root.addView(t);
-    }
-    private void buildScreen() {
-        ScrollView scroll=new ScrollView(this);
-        root=new LinearLayout(this); root.setOrientation(LinearLayout.VERTICAL);
-        root.setPadding(dp(20),dp(24),dp(20),dp(24)); root.setBackgroundColor(Color.rgb(5,8,20));
-        scroll.addView(root);
-        ImageView cover = new ImageView(this);
-        cover.setScaleType(ImageView.ScaleType.CENTER_CROP);
-        cover.setBackground(shape(Color.rgb(16,25,49),16,Color.rgb(48,78,135)));
-        cover.setClipToOutline(true);
-        try {
-            cover.setImageResource(R.drawable.sung_jin_woo_cover);
-        } catch (Exception imageError) {
-            cover.setImageDrawable(null);
-        }
-        cover.setVisibility(android.view.View.VISIBLE);
-        LinearLayout.LayoutParams coverParams = new LinearLayout.LayoutParams(-1,dp(205));
-        coverParams.bottomMargin = dp(16);
-        root.addView(cover, coverParams);
-        root.addView(text("JANELA DO SISTEMA  •  CAÇADOR",11,Color.rgb(111,160,255),true));
-        TextView title=text("SOLO LEVELING",29,Color.WHITE,true); title.setPadding(0,dp(6),0,dp(2)); root.addView(title);
-        root.addView(text("O despertar começa com suas escolhas.",13,Color.rgb(164,180,211),false));
-        heading("STATUS DO CAÇADOR");
-        LinearLayout status=card();
-        levelText=text("",23,Color.WHITE,true); status.addView(levelText);
-        rankText=text("",13,Color.rgb(255,205,105),true); rankText.setPadding(0,dp(4),0,dp(12)); status.addView(rankText);
-        xpText=text("",12,Color.rgb(180,198,230),false); status.addView(xpText);
-        xpBar=new ProgressBar(this,null,android.R.attr.progressBarStyleHorizontal);
-        xpBar.setMax(100); xpBar.setProgressTintList(android.content.res.ColorStateList.valueOf(Color.rgb(76,139,255)));
-        status.addView(xpBar,new LinearLayout.LayoutParams(-1,dp(7)));
-        coinText=text("",14,Color.rgb(255,211,111),true); coinText.setPadding(0,dp(12),0,0); status.addView(coinText);
-        heading("MISSÕES DIÁRIAS");
-        LinearLayout daily=card();
-        progressText=text("",17,Color.WHITE,true); daily.addView(progressText);
-        dailyBar=new ProgressBar(this,null,android.R.attr.progressBarStyleHorizontal);
-        dailyBar.setMax(3); dailyBar.setProgressTintList(android.content.res.ColorStateList.valueOf(Color.rgb(73,190,145)));
-        daily.addView(dailyBar,new LinearLayout.LayoutParams(-1,dp(7)));
-        for(int i=0;i<3;i++) addTask(i);
-        heading("LEMBRETE DO SISTEMA");
-        LinearLayout alarmCard=card();
-        alarmCard.addView(text("DESPERTADOR DIÁRIO • 11:00",17,Color.WHITE,true));
-        alarmCard.addView(text("O Sistema vai tocar todos os dias para convocar você.",12,Color.rgb(164,180,211),false));
-        Button alarmBtn=button("ATIVAR / REATIVAR DESPERTADOR");
-        alarmBtn.setOnClickListener(v -> configureDailyAlarm());
-        heading("PORTAIS E DUNGEONS");
-        LinearLayout dungeonCard=card();
-        TextView dungeonInfo=text("Entre em portais, enfrente chefes e conquiste recompensas. Dungeons de rank mais alto exigem mais experiência.",13,Color.rgb(180,198,230),false);
-        dungeonCard.addView(dungeonInfo);
-        Button dungeonBtn=button("EXPLORAR DUNGEONS");
-        dungeonBtn.setOnClickListener(v -> showDungeons());
-        Button specialBtn=button("CHEFES ESPECIAIS");
-        specialBtn.setOnClickListener(v -> showSpecialBosses());
-        Button castleBtn=button("CASTELO INFERNAL");
-        castleBtn.setOnClickListener(v -> showInfernalCastle());
-        Button monarchBtn=button("CAMPANHA DOS MONARCAS");
-        monarchBtn.setOnClickListener(v -> showMonarchs());
-        Button armyBtn=button("EXÉRCITO DAS SOMBRAS");
-        armyBtn.setOnClickListener(v -> showShadowArmy());
-        heading("INVENTÁRIO");
-        LinearLayout inv=card();
-        inventoryText=text("",13,Color.rgb(213,224,245),false); inv.addView(inventoryText);
-        Button statusBtn=button("VER STATUS E ATRIBUTOS");
-        statusBtn.setOnClickListener(v -> showStatus());
-        Button invBtn=button("ABRIR INVENTÁRIO");
-        invBtn.setOnClickListener(v -> showInventory());
-        TextView note=text("As missões são metas de referência. Adapte ao seu nível, faça pausas e pare se sentir dor ou mal-estar.",11,Color.rgb(143,158,187),false);
-        note.setPadding(0,dp(16),0,0); root.addView(note);
-        refresh(); setContentView(scroll);
-    }
-    private Button button(String label) {
-        Button b=new Button(this); b.setText(label); b.setTextColor(Color.WHITE);
-        b.setTextSize(12); b.setAllCaps(false); b.setBackground(shape(Color.rgb(34,67,125),12,Color.rgb(84,139,235)));
-        LinearLayout.LayoutParams p=new LinearLayout.LayoutParams(-1,dp(48)); p.bottomMargin=dp(10); root.addView(b,p); return b;
-    }
-    private void addTask(int i) {
-        LinearLayout c=card();
-        CheckBox check=new CheckBox(this); check.setText(titles[i]); check.setTextSize(16);
-        check.setTypeface(Typeface.DEFAULT,Typeface.BOLD); check.setTextColor(Color.WHITE);
-        check.setButtonTintList(new android.content.res.ColorStateList(new int[][]{new int[]{android.R.attr.state_checked},new int[]{}},new int[]{Color.rgb(73,190,145),Color.LTGRAY}));
-        check.setChecked(completed[i]); check.setEnabled(!completed[i]); c.addView(check);
-        TextView d=text(details[i],12,Color.rgb(164,180,211),false); d.setPadding(dp(34),0,0,0); c.addView(d);
-        final int task=i;
-        if(i<2) {
-            Button cameraBtn=button("CONTAR COM CÂMERA");
-            cameraBtn.setEnabled(!completed[i]);
-            cameraBtn.setOnClickListener(v -> {
-                Intent intent=new Intent(this,ExerciseCameraActivity.class);
-                intent.putExtra("exercise_type",task==0?"pushup":"situp");
-                intent.putExtra("exercise_goal",100);
-                startActivityForResult(intent,700+task);
-            });
-        }
-        check.setOnCheckedChangeListener((b,value)->{ if(value) completeTask(task); });
-    }
-    private void completeTask(int task) {
-        if(completed[task]) return;
-        completed[task]=true;
-        int gained=25+random.nextInt(26);
-        xp+=gained; coins+=10+random.nextInt(16);
-        String item=loot[random.nextInt(loot.length)];
-        if(!item.equals("Moedas do Sistema")) inventory.add(item);
-        while(xp>=100){xp-=100;level++; new AlertDialog.Builder(this).setTitle("LEVEL UP!").setMessage("Você alcançou o nível "+level+"! Continue evoluindo com descanso e consistência.").setPositiveButton("Continuar",null).show();}
-        prefs.edit().putBoolean("task"+task,true).putInt("xp",xp).putInt("coins",coins).putInt("level",level).putStringSet("inventory",new HashSet<>(inventory)).apply();
-        refresh();
-        String reward="+"+gained+" XP\\n"+(10)+"+ moedas\\n"+(item.equals("Moedas do Sistema")?"Bônus de moedas!":"Item: "+item);
-        new AlertDialog.Builder(this).setTitle("BAÚ DESBLOQUEADO!").setMessage("Missão concluída: "+titles[task]+"\\n\\n"+reward).setPositiveButton("Coletar",null).show();
-    }
-
-    @Override protected void onActivityResult(int requestCode,int resultCode,Intent data) {
-        super.onActivityResult(requestCode,resultCode,data);
-        if(resultCode!=RESULT_OK || data==null) return;
-        int task=requestCode-700;
-        if(task<0 || task>1) return;
-        int reps=data.getIntExtra("repetitions",0);
-        Toast.makeText(this,"Sistema contou "+reps+" repetições.",Toast.LENGTH_LONG).show();
-        if(reps>=100) completeTask(task);
-        else new AlertDialog.Builder(this).setTitle("PROGRESSO REGISTRADO")
-            .setMessage(reps+" / 100 repetições. Continue no seu ritmo; a missão só será concluída ao atingir 100.")
-            .setPositiveButton("OK",null).show();
-    }
-
-    private void showDungeons() {
+    private void completeTask(int i){if(done[i])return;done[i]=true;save();reward("MISSÃO CONCLUÍDA: "+taskNames[i],25);showHome();}
+    private void openCamera(int task){Intent i=new Intent(this,ExerciseCameraActivity.class);i.putExtra("exercise_type",task==0?"pushup":"situp");i.putExtra("exercise_goal",100);startActivityForResult(i,700+task);}
+    @Override protected void onActivityResult(int request,int result,Intent data){super.onActivityResult(request,result,data);if(result!=RESULT_OK||data==null)return;int task=request-700;if(task<0||task>1)return;int reps=data.getIntExtra("repetitions",0);new AlertDialog.Builder(this).setTitle("CONTAGEM REGISTRADA").setMessage(reps+" repetições detectadas.").setPositiveButton("OK",(d,w)->{if(reps>=100)completeTask(task);else showHome();}).show();}
+    private void showDungeons(){
         String[] names={"Dungeon Rank E","Dungeon Rank D","Dungeon Rank C","Dungeon Rank B","Dungeon Rank A","Dungeon Rank S"};
-        int[] required={1,3,7,12,20,30};
-        String[] bosses={"Guerreiro Goblin","Cavaleiro de Pedra","Aranha Gigante","Guardião das Chamas","Comandante das Sombras","Monarca das Sombras"};
-        int selected=-1;
-        for(int i=0;i<required.length;i++) if(level>=required[i]) selected=i;
-        String[] options=new String[names.length];
-        for(int i=0;i<names.length;i++) options[i]=names[i]+"  •  "+(level>=required[i]?"DISPONÍVEL":"Bloqueada (nível "+required[i]+")");
-        new AlertDialog.Builder(this).setTitle("PORTAIS DE DUNGEON")
-            .setItems(options,(dialog,which)->{
-                if(level<required[which]) {
-                    new AlertDialog.Builder(this).setTitle("PORTAL BLOQUEADO")
-                        .setMessage("Alcance o nível "+required[which]+" para entrar nesta dungeon. Continue no seu ritmo!")
-                        .setPositiveButton("Entendi",null).show();
-                } else enterDungeon(names[which],bosses[which],which);
-            }).setNegativeButton("Fechar",null).show();
+        String[] bosses={"Guerreiro Goblin","Cavaleiro de Pedra","Aranha Gigante","Guardião das Chamas","Comandante das Sombras","General do Portal"};
+        int[] req={1,3,7,12,20,30};String[] choices=new String[6];for(int i=0;i<6;i++)choices[i]=names[i]+" • "+(level>=req[i]?"DISPONÍVEL":"NÍVEL "+req[i]);
+        new AlertDialog.Builder(this).setTitle("PORTAIS DETECTADOS").setItems(choices,(d,n)->{if(level<req[n]){message("PORTAL BLOQUEADO","Alcance o nível "+req[n]+" para desbloquear este portal.");return;}new AlertDialog.Builder(this).setTitle(names[n]).setMessage("Chefe detectado: "+bosses[n]+"\nDeseja entrar nesta dungeon de fantasia?").setNegativeButton("VOLTAR",null).setPositiveButton("ENTRAR",(a,b)->reward("DUNGEON CONCLUÍDA: "+names[n],35+n*15)).show();}).setNegativeButton("FECHAR",null).show();
     }
-
-    private void enterDungeon(String dungeon,String boss,int rankIndex) {
-        new AlertDialog.Builder(this).setTitle(dungeon)
-            .setMessage("Portal aberto!\nChefe detectado: "+boss+"\n\nDeseja iniciar esta missão de fantasia?")
-            .setNegativeButton("Voltar",null)
-            .setPositiveButton("ENFRENTAR CHEFE",(d,w)->{
-                int gained=35+rankIndex*15+random.nextInt(16);
-                int earned=15+rankIndex*10;
-                xp+=gained; coins+=earned;
-                String item=loot[random.nextInt(loot.length)];
-                if(!item.equals("Moedas do Sistema")) inventory.add(item);
-                while(xp>=100){xp-=100;level++;}
-                prefs.edit().putInt("xp",xp).putInt("coins",coins).putInt("level",level)
-                    .putStringSet("inventory",new HashSet<>(inventory)).apply();
-                refresh();
-                String reward="+"+gained+" XP\n+"+earned+" moedas\n"+(item.equals("Moedas do Sistema")?"Bônus de moedas!":"Item encontrado: "+item);
-                new AlertDialog.Builder(this).setTitle("CHEFE DERROTADO!")
-                    .setMessage("Dungeon concluída!\n\n"+reward)
-                    .setPositiveButton("Coletar",null).show();
-            }).show();
+    private void showSpecialBosses(){String[] names={"Baruka • nível 5","Igris • nível 10"};new AlertDialog.Builder(this).setTitle("CHEFES ESPECIAIS").setItems(names,(d,n)->{String boss=n==0?"Baruka":"Igris";int req=n==0?5:10;if(level<req){message("AINDA NÃO","Alcance o nível "+req+" para encontrar "+boss+".");return;}if(shadows.contains(boss)){message(boss,"Esse chefe já faz parte do seu exército.");return;}fightSpecial(boss);}).setNegativeButton("FECHAR",null).show();}
+    private String[] allies(String boss){return boss.equals("Baruka")?barukaAllies:igrisAllies;}
+    private void fightSpecial(String boss){
+        String next=null;for(String ally:allies(boss))if(!defeatedAllies.contains(boss+":"+ally)){next=ally;break;}
+        if(next!=null){final String enemy=next;new AlertDialog.Builder(this).setTitle("TROPA DE "+boss.toUpperCase(Locale.ROOT)).setMessage("Antes do chefe, derrote os três aliados.\n\nPróximo inimigo: "+enemy+"\nAo vencer, ele será recrutado como sombra.").setNegativeButton("RECUAR",null).setPositiveButton("ENFRENTAR",(d,w)->{defeatedAllies.add(boss+":"+enemy);shadows.add(enemy);save();reward("SOMBRA RECRUTADA: "+enemy,20);fightSpecial(boss);}).show();}
+        else new AlertDialog.Builder(this).setTitle("CHEFE: "+boss.toUpperCase(Locale.ROOT)).setMessage("Todos os aliados foram vencidos. Deseja enfrentar "+boss+"?").setNegativeButton("DEPOIS",null).setPositiveButton("ARISE!",(d,w)->{shadows.add(boss);save();reward(boss+" FOI RECRUTADO PARA O EXÉRCITO DAS SOMBRAS",60);}).show();
     }
-
-
-    private void showSpecialBosses() {
-        String[] names={"Baruka • nível 5","Igris • nível 10"};
-        new AlertDialog.Builder(this).setTitle("CHEFES ESPECIAIS").setItems(names,(d,which)->{
-            String name=which==0?"Baruka":"Igris"; int req=which==0?5:10;
-            if(level<req) new AlertDialog.Builder(this).setTitle("AINDA NÃO").setMessage("Alcance o nível "+req+" para encontrar "+name+".").setPositiveButton("OK",null).show();
-            else if(shadows.contains(name)) new AlertDialog.Builder(this).setTitle(name).setMessage("Esse guerreiro já está no seu Exército das Sombras!").setPositiveButton("ARISE!",null).show();
-            else startSpecialEncounter(name,req);
-        }).setNegativeButton("FECHAR",null).show();
+    private void showArmy(){String s=shadows.isEmpty()?"Seu exército ainda está vazio. Derrote os aliados de Baruka e Igris e depois recrute os chefes.":String.join("\n",shadows);message("EXÉRCITO DAS SOMBRAS • "+shadows.size(),s);}
+    private void showMonarchs(){
+        String[] rows=new String[8];for(int i=0;i<8;i++)rows[i]=monarchs[i]+" • "+monarchTitles[i]+" • Nv. "+monarchLevels[i]+" • "+(defeatedMonarchs.contains(monarchs[i])?"DERROTADO":level>=monarchLevels[i]?"DISPONÍVEL":"BLOQUEADO");
+        new AlertDialog.Builder(this).setTitle("CAMPANHA DOS MONARCAS").setItems(rows,(d,n)->{if(defeatedMonarchs.contains(monarchs[n])){message(monarchs[n],"Este Monarca já foi derrotado.");return;}if(level<monarchLevels[n]){message("NÍVEL INSUFICIENTE","Alcance o nível "+monarchLevels[n]+" para enfrentar "+monarchs[n]+".");return;}new AlertDialog.Builder(this).setTitle(monarchs[n].toUpperCase(Locale.ROOT)).setMessage(monarchTitles[n]+"\n\nDeseja iniciar a batalha de fantasia?").setNegativeButton("VOLTAR",null).setPositiveButton("ENFRENTAR",(a,b)->{defeatedMonarchs.add(monarchs[n]);save();reward("MONARCA DERROTADO: "+monarchs[n],100);if(defeatedMonarchs.size()==8)message("CAMPANHA CONCLUÍDA","Todos os oito Monarcas foram derrotados. Alcance o nível 100 para desbloquear a patente secreta MONARCA DAS SOMBRAS.");}).show();}).setNegativeButton("FECHAR",null).show();
     }
-
-    private String[] alliesFor(String boss) {
-        return boss.equals("Baruka") ? barukaAllies : igrisAllies;
+    private void showCastle(){
+        if(level<15){message("CASTELO BLOQUEADO","Alcance o nível 15 para acessar o Castelo Infernal.");return;}
+        new AlertDialog.Builder(this).setTitle("CASTELO INFERNAL").setMessage("Andar atual: "+castleFloor+" / 100\nChefe final: Baran\n\nCada andar é uma etapa de fantasia. Deseja avançar?").setNegativeButton("SAIR",null).setPositiveButton("AVANÇAR",(d,w)->{if(castleFloor<100)castleFloor++;save();reward("ANDAR "+(castleFloor-1)+" DO CASTELO CONCLUÍDO",25);if(castleFloor==100)message("ÚLTIMO ANDAR","Baran aguarda no topo do Castelo Infernal.");}).show();
     }
-
-    private void startSpecialEncounter(String boss,int req) {
-        String[] allies=alliesFor(boss);
-        ArrayList<String> remaining=new ArrayList<>();
-        for(String ally:allies) if(!defeatedAllies.contains(boss+":"+ally)) remaining.add(ally);
-        if(!remaining.isEmpty()) {
-            String next=remaining.get(0);
-            new AlertDialog.Builder(this).setTitle("TROPA DE "+boss.toUpperCase(Locale.ROOT))
-                .setMessage("Antes de enfrentar "+boss+", você precisa derrotar "+remaining.size()+" aliado(s).\n\nPróximo inimigo: "+next+"\n\nAo vencer, poderá recrutar essa sombra!")
-                .setNegativeButton("RECUAR",null)
-                .setPositiveButton("ENFRENTAR ALIADO",(d,w)->fightAlly(boss,next,req)).show();
-        } else {
-            new AlertDialog.Builder(this).setTitle("CHEFE ISOLADO!")
-                .setMessage("Todos os aliados foram derrotados e recrutados. "+boss+" está esperando por você!")
-                .setNegativeButton("DEPOIS",null)
-                .setPositiveButton("ENFRENTAR "+boss.toUpperCase(Locale.ROOT),(d,w)->fightBoss(boss,boss.equals("Baruka")?"Elfo de Gelo":"Cavaleiro Vermelho",req,false)).show();
-        }
+    private void showInventory(){String s=inventory.isEmpty()?"Inventário vazio. Conclua missões e dungeons para receber itens.":String.join("\n",inventory);new AlertDialog.Builder(this).setTitle("INVENTÁRIO • "+inventory.size()+" ITENS").setMessage(s).setPositiveButton("FECHAR",null).setNeutralButton("ABRIR BAÚ",(d,w)->{String item=loot[random.nextInt(loot.length)];if(item.equals("Moedas do Sistema"))coins+=30;else inventory.add(item);save();message("BAÚ ABERTO",item);}).show();}
+    private void showStatus(){message("STATUS DO CAÇADOR","Nível: "+level+"\nPatente: "+rank()+"\nXP: "+xp+"/100\nMoedas: "+coins+"\nForça: "+(10+level*2)+"\nResistência: "+(10+level*2)+"\nAgilidade: "+(10+level*2)+"\nVitalidade: "+(10+level*2)+"\n\nAtributos ilustrativos do jogo.");}
+    private void message(String title,String body){new AlertDialog.Builder(this).setTitle(title).setMessage(body).setPositiveButton("OK",null).show();}
+    private void maybeSecretMission(String date){
+        Calendar c=Calendar.getInstance();int day=c.get(Calendar.DAY_OF_WEEK);if(day!=Calendar.SATURDAY&&day!=Calendar.SUNDAY)return;if(prefs.getBoolean("secret_seen_"+date,false))return;
+        Random r=new Random(date.hashCode()*31L+7);if(r.nextInt(3)!=0)return;prefs.edit().putBoolean("secret_seen_"+date,true).apply();
+        String[] m={"DESAFIO DA SOMBRA: faça alguns movimentos leves de mobilidade, sem forçar.","MISSÃO SILENCIOSA: pratique equilíbrio por alguns instantes perto de um apoio seguro.","RECUPERAÇÃO DO CAÇADOR: alongue-se suavemente, sem dor.","PATRULHA TRANQUILA: caminhe um pouco em ritmo confortável."};
+        new AlertDialog.Builder(this).setTitle("MISSÃO SECRETA DETECTADA").setMessage(m[r.nextInt(m.length)]+"\n\nMissão opcional de descanso. Sem cronômetro e sem punição.").setNegativeButton("IGNORAR",null).setPositiveButton("ACEITAR",(d,w)->message("MISSÃO ACEITA","Faça quando quiser, sem pressa. Você pode parar a qualquer momento.")).show();
     }
-
-    private void fightAlly(String boss,String ally,int req) {
-        if(defeatedAllies.contains(boss+":"+ally)) { startSpecialEncounter(boss,req); return; }
-        int gained=25+random.nextInt(26), earned=10+random.nextInt(16);
-        xp+=gained; coins+=earned;
-        defeatedAllies.add(boss+":"+ally);
-        shadows.add(ally);
-        while(xp>=100) { xp-=100; level++; }
-        prefs.edit().putInt("xp",xp).putInt("coins",coins).putInt("level",level)
-            .putStringSet("defeated_allies",new HashSet<>(defeatedAllies))
-            .putStringSet("shadow_army",new HashSet<>(shadows))
-            .putStringSet("defeated_allies",new HashSet<>(defeatedAllies)).apply();
-        refresh();
-        new AlertDialog.Builder(this).setTitle("ALIADO DERROTADO!")
-            .setMessage(ally+" foi derrotado e agora faz parte do seu Exército das Sombras!\n\n+"+gained+" XP\n+"+earned+" moedas\n\nAliados restantes: "+(alliesFor(boss).length-countDefeatedAllies(boss)))
-            .setPositiveButton("ARISE!",(d,w)->startSpecialEncounter(boss,req)).show();
+    private void configureDailyAlarm(boolean showToast){
+        if(Build.VERSION.SDK_INT>=33&&checkSelfPermission("android.permission.POST_NOTIFICATIONS")!=android.content.pm.PackageManager.PERMISSION_GRANTED){requestPermissions(new String[]{"android.permission.POST_NOTIFICATIONS"},501);}
+        AlarmManager am=(AlarmManager)getSystemService(ALARM_SERVICE);if(Build.VERSION.SDK_INT>=31&&!am.canScheduleExactAlarms()){if(showToast)new AlertDialog.Builder(this).setTitle("PERMISSÃO DO DESPERTADOR").setMessage("Permita alarmes exatos nas configurações do Android para ativar o lembrete das 11:00.").setNegativeButton("DEPOIS",null).setPositiveButton("ABRIR CONFIGURAÇÕES",(d,w)->startActivity(new Intent(android.provider.Settings.ACTION_REQUEST_SCHEDULE_EXACT_ALARM))).show();return;}
+        AlarmReceiver.scheduleNext(this);if(showToast)Toast.makeText(this,"Lembrete diário das 11:00 ativado!",Toast.LENGTH_LONG).show();
     }
-
-    private int countDefeatedAllies(String boss) {
-        int count=0;
-        for(String ally:alliesFor(boss)) if(defeatedAllies.contains(boss+":"+ally)) count++;
-        return count;
-    }
-
-    private void showInfernalCastle() {
-        if(level<20) { new AlertDialog.Builder(this).setTitle("CASTELO INFERNAL").setMessage("Portão selado! Alcance o nível 20 para entrar. Dica do Sistema: leve um lanchinho, são muitos andares!").setPositiveButton("OK",null).show(); return; }
-        new AlertDialog.Builder(this).setTitle("CASTELO INFERNAL").setMessage("Uma dungeon especial com 100 andares. No topo está Baran, Monarca das Chamas Brancas!").setNegativeButton("DEPOIS",null).setPositiveButton("SUBIR AO TOPO",(d,w)->fightBoss("Baran","Monarca das Chamas Brancas",20,true)).show();
-    }
-
-    private void showMonarchs() {
-        String[] options=new String[monarchNames.length];
-        for(int i=0;i<monarchNames.length;i++) {
-            String state=defeatedMonarchs.contains(monarchNames[i])?"DERROTADO ✓":(level>=monarchLevels[i]?"DISPONÍVEL":"Nível "+monarchLevels[i]);
-            options[i]=monarchNames[i]+" • "+state;
-        }
-        new AlertDialog.Builder(this).setTitle("OS OITO MONARCAS").setItems(options,(dialog,which)->{
-            String name=monarchNames[which];
-            if(defeatedMonarchs.contains(name)) new AlertDialog.Builder(this).setTitle(name).setMessage("Esse Monarca já foi derrotado!").setPositiveButton("OK",null).show();
-            else if(level<monarchLevels[which]) new AlertDialog.Builder(this).setTitle("PODER INSUFICIENTE").setMessage("Alcance o nível "+monarchLevels[which]+" para desafiar "+name+".").setPositiveButton("VOLTAR",null).show();
-            else new AlertDialog.Builder(this).setTitle(name).setMessage(monarchTitles[which]+"\n\nAceita o desafio?").setNegativeButton("AINDA NÃO",null).setPositiveButton("ACEITAR",(d,w)->fightBoss(name,monarchTitles[which],monarchLevels[which],true)).show();
-        }).setNegativeButton("FECHAR",null).show();
-    }
-
-    private void fightBoss(String name,String title,int requiredLevel,boolean monarch) {
-        if(level<requiredLevel || (monarch && defeatedMonarchs.contains(name))) return;
-        int gained=100+requiredLevel*3+random.nextInt(51), earned=80+requiredLevel*2;
-        xp+=gained; coins+=earned;
-        String item=loot[random.nextInt(loot.length)]; if(!item.equals("Moedas do Sistema")) inventory.add(item);
-        while(xp>=100) { xp-=100; level++; }
-        if(monarch) defeatedMonarchs.add(name);
-        if(name.equals("Baruka") || name.equals("Igris")) shadows.add(name);
-        prefs.edit().putInt("xp",xp).putInt("coins",coins).putInt("level",level)
-            .putStringSet("inventory",new HashSet<>(inventory))
-            .putStringSet("defeated_monarchs",new HashSet<>(defeatedMonarchs))
-            .putStringSet("shadow_army",new HashSet<>(shadows)).apply();
-        refresh();
-        String extra=(name.equals("Baruka") || name.equals("Igris"))?"\n\n"+name+" agora faz parte do Exército das Sombras!":(monarch?"\n\nMonarca derrotado! Mais um passo rumo ao trono.":"");
-        if(allMonarchsDefeated() && level>=100) extra+="\n\nNÍVEL SECRETO DESBLOQUEADO: MONARCA DAS SOMBRAS!";
-        new AlertDialog.Builder(this).setTitle("VITÓRIA!").setMessage(title+" foi derrotado!\n\n+"+gained+" XP\n+"+earned+" moedas\n"+(item.equals("Moedas do Sistema")?"Bônus de moedas!":"Item: "+item)+extra)
-            .setPositiveButton("ARISE!",(d,w)->{if(name.equals("Baruka")||name.equals("Igris"))showShadowArmy();}).show();
-    }
-
-    private boolean allMonarchsDefeated() {
-        for(String name:monarchNames) if(!defeatedMonarchs.contains(name)) return false;
-        return true;
-    }
-
-    private void showShadowArmy() {
-        String army=shadows.isEmpty()?"Seu exército está vazio. Derrote Baruka e Igris para recrutá-los!":"Soldados sombrios:\n\n"+String.join("\n",shadows);
-        new AlertDialog.Builder(this).setTitle("EXÉRCITO DAS SOMBRAS").setMessage(army+"\n\nTotal: "+shadows.size()).setPositiveButton("ARISE!",null).show();
-    }
-
-    private String rank(){ if(level>=100 && allMonarchsDefeated())return "MONARCA DAS SOMBRAS"; if(level>=30)return "S"; if(level>=20)return "A"; if(level>=12)return "B"; if(level>=7)return "C"; if(level>=3)return "D"; return "E"; }
-    private void refresh(){
-        if(levelText==null)return;
-        levelText.setText("NÍVEL "+level); rankText.setText(level>=100 && allMonarchsDefeated() ? "MONARCA DAS SOMBRAS" : "PATENTE "+rank()+"  •  CAÇADOR");
-        xpText.setText("EXPERIÊNCIA  "+xp+" / 100 XP"); xpBar.setProgress(xp);
-        coinText.setText("◈  "+coins+" MOEDAS");
-        int count=0; for(boolean b:completed)if(b)count++;
-        progressText.setText("PROGRESSO: "+count+" / 3"); dailyBar.setProgress(count);
-        inventoryText.setText(inventory.isEmpty()?"Nenhum item encontrado. Conclua missões para abrir baús.": "Itens coletados: "+inventory.size()+"\n"+String.join("\n",inventory));
-    }
-    private void showStatus(){
-        new AlertDialog.Builder(this).setTitle("STATUS DO CAÇADOR")
-        .setMessage("Nível: "+level+"\nPatente: "+rank()+"\nForça: "+(10+level*2)+"\nResistência: "+(10+level*2)+"\nAgilidade: "+(10+level*2)+"\nVitalidade: "+(10+level*2)+"\n\nAtributos ilustrativos, para progressão no jogo.")
-        .setPositiveButton("Fechar",null).show();
-    }
-    private void showInventory(){
-        String contents=inventory.isEmpty()?"Seu inventário está vazio.":String.join("\n",inventory);
-        new AlertDialog.Builder(this).setTitle("INVENTÁRIO").setMessage(contents).setPositiveButton("Fechar",null).show();
-    }
+    @Override protected void onResume(){super.onResume();if(prefs!=null){AlarmManager am=(AlarmManager)getSystemService(ALARM_SERVICE);if(Build.VERSION.SDK_INT<31||am.canScheduleExactAlarms())AlarmReceiver.scheduleNext(this);}}
 }
