@@ -107,6 +107,6 @@ public class HunterHubActivity extends Activity {
             startActivity(Intent.createChooser(share,"Salvar ou enviar backup"));
         }catch(JSONException e){message("ERRO NO BACKUP","Não foi possível preparar o arquivo de progresso.");}
     }
-    private void showJournal(){StringBuilder s=new StringBuilder();String[] names={"50 flexões","100 abdominais","Corrida de 1 km"};for(int i=0;i<3;i++)s.append(names[i]).append(": ").append(p.getBoolean("task"+i,false)?"registrada":"ainda não registrada").append("\n");s.append("\nXP atual: ").append(p.getInt("xp",0)).append("/").append(xpRequired(p.getInt("level",1)));s.append("\nNível: ").append(p.getInt("level",1));message("DIÁRIO DO SISTEMA",s.toString());}
+    private void showJournal(){StringBuilder s=new StringBuilder();String[] names={"Movimento no seu ritmo","Mobilidade e recuperação","Caminhada tranquila"};for(int i=0;i<3;i++)s.append(names[i]).append(": ").append(p.getBoolean("task"+i,false)?"registrada":"ainda não registrada").append("\n");s.append("\nXP atual: ").append(p.getInt("xp",0)).append("/").append(xpRequired(p.getInt("level",1)));s.append("\nNível: ").append(p.getInt("level",1));message("DIÁRIO DO SISTEMA",s.toString());}
     private void message(String title,String body){new AlertDialog.Builder(this).setTitle(title).setMessage(body).setPositiveButton("OK",null).show();}
 }
