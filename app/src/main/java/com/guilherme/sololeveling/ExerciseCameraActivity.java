@@ -49,6 +49,7 @@ public class ExerciseCameraActivity extends ComponentActivity {
 
     @Override protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
+        getWindow().addFlags(android.view.WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
         exerciseType = getIntent().getStringExtra("exercise_type");
         if (exerciseType == null) exerciseType = "pushup";
         goal = getIntent().getIntExtra("exercise_goal", 100);
