@@ -98,20 +98,20 @@ public class MainActivity extends Activity implements android.hardware.SensorEve
 
         boolean imageLoaded=false;
         try {
-            art.setImageResource(R.drawable.sung_jin_woo_cover);
-            imageLoaded=true;
-        } catch(RuntimeException ignored) {}
+            InputStream in=getAssets().open("sung_jin_woo_cover.b64");
+            ByteArrayOutputStream out=new ByteArrayOutputStream();
+            byte[] buffer=new byte[4096]; int count;
+            while((count=in.read(buffer))!=-1)out.write(buffer,0,count);
+            in.close();
+            byte[] imageBytes=Base64.decode(out.toByteArray(),Base64.DEFAULT);
+            android.graphics.Bitmap bitmap=BitmapFactory.decodeByteArray(imageBytes,0,imageBytes.length);
+            if(bitmap!=null){art.setImageBitmap(bitmap);imageLoaded=true;}
+        } catch(Exception ignored) {}
         if(!imageLoaded){
             try {
-                InputStream in=getAssets().open("sung_jin_woo_cover.b64");
-                ByteArrayOutputStream out=new ByteArrayOutputStream();
-                byte[] buffer=new byte[4096]; int count;
-                while((count=in.read(buffer))!=-1)out.write(buffer,0,count);
-                in.close();
-                byte[] imageBytes=Base64.decode(out.toByteArray(),Base64.DEFAULT);
-                android.graphics.Bitmap bitmap=BitmapFactory.decodeByteArray(imageBytes,0,imageBytes.length);
-                if(bitmap!=null){art.setImageBitmap(bitmap);imageLoaded=true;}
-            } catch(Exception ignored) {}
+                art.setImageResource(R.drawable.sung_jin_woo_cover);
+                imageLoaded=art.getDrawable()!=null;
+            } catch(RuntimeException ignored) {}
         }
         if(!imageLoaded){
             art.setImageDrawable(null);
