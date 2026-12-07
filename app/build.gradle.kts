@@ -16,6 +16,7 @@ android {
 }
 
 dependencies {
+    implementation("androidx.activity:activity:1.9.3")
     implementation("androidx.camera:camera-camera2:1.4.2")
     implementation("androidx.camera:camera-lifecycle:1.4.2")
     implementation("androidx.camera:camera-view:1.4.2")
