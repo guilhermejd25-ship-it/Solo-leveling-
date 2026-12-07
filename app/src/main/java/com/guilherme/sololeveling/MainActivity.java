@@ -15,7 +15,7 @@ import android.widget.*;
 import java.text.SimpleDateFormat;
 import java.util.*;
 
-public class MainActivity extends Activity {
+public class MainActivity extends Activity implements android.hardware.SensorEventListener {
     private static final int BG=0xFF070B16, PANEL=0xFF111B30, BLUE=0xFF65A8FF, PURPLE=0xFF9A75FF, GOLD=0xFFFFD477, MUTED=0xFFAFBDD5;
     private final String[] taskNames={"50 FLEXÕES","100 ABDOMINAIS","CORRER 1 KM"};
     private final String[] loot={"Poção de Energia","Pedra de Evolução","Anel do Caçador","Fragmento Sombrio","Moedas do Sistema"};
@@ -26,6 +26,11 @@ public class MainActivity extends Activity {
     private final int[] monarchLevels={20,30,40,50,60,70,80,90};
     private final Random random=new Random();
     private SharedPreferences prefs;
+    private android.hardware.SensorManager stepSensorManager;
+    private android.hardware.Sensor stepCounterSensor;
+    private TextView walkProgressText;
+    private AlertDialog walkDialog;
+    private static final float ESTIMATED_STEP_METERS=0.70f;
     private LinearLayout page;
     private final Handler cycleHandler=new Handler(Looper.getMainLooper());
     private final Runnable cycleCheck=new Runnable(){@Override public void run(){if(prefs!=null){if(refreshMissionCycle()&&page!=null)showHome();cycleHandler.postDelayed(this,15000);}}};
@@ -164,9 +169,10 @@ public class MainActivity extends Activity {
         if(completed==3)line(tasks,"MISSÕES CONCLUÍDAS • NOVAS MISSÕES LIBERAM ÀS 11:00",12,GOLD,true);
         else line(tasks,"NOVO CICLO DE MISSÕES TODOS OS DIAS ÀS 11:00",11,MUTED,false);
         for(int i=0;i<3;i++){
-            final int task=i;CheckBox cb=new CheckBox(this);cb.setText(taskNames[i]);cb.setTextColor(Color.WHITE);cb.setTextSize(14);cb.setChecked(done[i]);cb.setEnabled(!done[i]);tasks.addView(cb);
+            final int task=i;CheckBox cb=new CheckBox(this);cb.setText(taskNames[i]);cb.setTextColor(Color.WHITE);cb.setTextSize(14);cb.setChecked(done[i]);cb.setEnabled(i<2&&!done[i]);tasks.addView(cb);
             TextView hint=label(i==0?"Adapte as séries ao seu nível e faça pausas.":i==1?"Movimentos confortáveis, sem forçar.":"Caminhada também pode ser uma adaptação.",11,MUTED,false);hint.setPadding(dp(34),0,0,dp(4));tasks.addView(hint);
             if(i<2)action(tasks,"ABRIR CONTADOR DE CÂMERA",()->openCamera(task));
+            else action(tasks,"INICIAR / VER CAMINHADA DE 1 KM",()->openWalkTracker());
             cb.setOnCheckedChangeListener((v,checked)->{if(checked)completeTask(task);});
         }
         section("ATALHOS DO SISTEMA");
@@ -184,6 +190,53 @@ public class MainActivity extends Activity {
         LinearLayout alarm=card();line(alarm,"DESPERTADOR DIÁRIO • 11:00",15,Color.WHITE,true);line(alarm,"Um lembrete para conferir suas missões. Você pode desativar ou ignorar.",12,MUTED,false);
         action(alarm,"ATIVAR / REATIVAR DESPERTADOR",()->configureDailyAlarm(true));
         TextView foot=label("Missões são metas de jogo, não obrigações. Descanse, adapte e pare se sentir dor ou mal-estar.",11,MUTED,false);foot.setPadding(dp(3),dp(6),dp(3),0);page.addView(foot);
+    }
+
+    private void openWalkTracker(){
+        if(done[2]){message("MISSÃO CONCLUÍDA","A caminhada deste ciclo já foi registrada.");return;}
+        if(Build.VERSION.SDK_INT>=29&&checkSelfPermission("android.permission.ACTIVITY_RECOGNITION")!=android.content.pm.PackageManager.PERMISSION_GRANTED){
+            requestPermissions(new String[]{"android.permission.ACTIVITY_RECOGNITION"},502);return;
+        }
+        stepSensorManager=(android.hardware.SensorManager)getSystemService(SENSOR_SERVICE);
+        stepCounterSensor=stepSensorManager.getDefaultSensor(android.hardware.Sensor.TYPE_STEP_COUNTER);
+        if(stepCounterSensor==null){message("SENSOR INDISPONÍVEL","Este aparelho não disponibilizou o sensor de passos. Você pode usar o Samsung Health para acompanhar a distância e depois voltar ao app.");return;}
+        LinearLayout box=new LinearLayout(this);box.setOrientation(1);box.setPadding(dp(20),dp(12),dp(20),dp(8));
+        walkProgressText=label("Preparando contador de passos...",16,Color.WHITE,true);box.addView(walkProgressText);
+        TextView note=label("Estimativa: cerca de 0,70 m por passo. Caminhe em ritmo confortável. A distância pode variar conforme sua passada.",12,MUTED,false);note.setPadding(0,dp(10),0,0);box.addView(note);
+        walkDialog=new AlertDialog.Builder(this).setTitle("MISSÃO • CAMINHADA 1 KM").setView(box).setPositiveButton("CONTINUAR DEPOIS",null).setNeutralButton("REINICIAR CONTAGEM",(d,w)->{prefs.edit().putFloat("walk_baseline",-1f).putBoolean("walk_tracking",true).apply();refreshWalkSensor();}).create();
+        walkDialog.show();
+        if(!prefs.getBoolean("walk_tracking",false))prefs.edit().putBoolean("walk_tracking",true).putFloat("walk_baseline",-1f).apply();
+        refreshWalkSensor();
+    }
+    private void refreshWalkSensor(){
+        if(stepSensorManager==null)stepSensorManager=(android.hardware.SensorManager)getSystemService(SENSOR_SERVICE);
+        if(stepCounterSensor==null)stepCounterSensor=stepSensorManager.getDefaultSensor(android.hardware.Sensor.TYPE_STEP_COUNTER);
+        if(stepCounterSensor!=null&&prefs.getBoolean("walk_tracking",false))stepSensorManager.registerListener(this,stepCounterSensor,android.hardware.SensorManager.SENSOR_DELAY_NORMAL);
+    }
+    private void updateWalkProgress(float totalSteps){
+        float baseline=prefs.getFloat("walk_baseline",-1f);
+        if(baseline<0){prefs.edit().putFloat("walk_baseline",totalSteps).apply();baseline=totalSteps;}
+        if(totalSteps<baseline){baseline=totalSteps;prefs.edit().putFloat("walk_baseline",baseline).apply();}
+        int steps=Math.max(0,(int)(totalSteps-baseline));
+        int meters=(int)(steps*ESTIMATED_STEP_METERS);
+        if(walkProgressText!=null)walkProgressText.setText(String.format(Locale.getDefault(),"%.2f km de 1,00 km%n%d passos registrados",Math.min(1f,meters/1000f),steps));
+        if(meters>=1000&&!done[2]){
+            prefs.edit().putBoolean("walk_tracking",false).putFloat("walk_baseline",-1f).apply();
+            if(stepSensorManager!=null)stepSensorManager.unregisterListener(this);
+            if(walkDialog!=null)walkDialog.dismiss();
+            completeTask(2);
+        }
+    }
+    @Override public void onSensorChanged(android.hardware.SensorEvent event){
+        if(event.sensor.getType()==android.hardware.Sensor.TYPE_STEP_COUNTER&&event.values.length>0)updateWalkProgress(event.values[0]);
+    }
+    @Override public void onAccuracyChanged(android.hardware.Sensor sensor,int accuracy){}
+    @Override public void onRequestPermissionsResult(int requestCode,String[] permissions,int[] grantResults){
+        super.onRequestPermissionsResult(requestCode,permissions,grantResults);
+        if(requestCode==502){
+            if(grantResults.length>0&&grantResults[0]==android.content.pm.PackageManager.PERMISSION_GRANTED)openWalkTracker();
+            else message("PERMISSÃO NECESSÁRIA","Permita o acesso à atividade física para o celular contar seus passos.");
+        }
     }
     private void completeTask(int i){if(done[i])return;done[i]=true;save();reward("MISSÃO CONCLUÍDA: "+taskNames[i],25);showHome();}
     private void openCamera(int task){Intent i=new Intent(this,ExerciseCameraActivity.class);i.putExtra("exercise_type",task==0?"pushup":"situp");i.putExtra("exercise_goal",task==0?50:100);startActivityForResult(i,700+task);}
@@ -224,6 +277,6 @@ public class MainActivity extends Activity {
         AlarmManager am=(AlarmManager)getSystemService(ALARM_SERVICE);if(Build.VERSION.SDK_INT>=31&&!am.canScheduleExactAlarms()){if(showToast)new AlertDialog.Builder(this).setTitle("PERMISSÃO DO DESPERTADOR").setMessage("Permita alarmes exatos nas configurações do Android para ativar o lembrete das 11:00.").setNegativeButton("DEPOIS",null).setPositiveButton("ABRIR CONFIGURAÇÕES",(d,w)->startActivity(new Intent(android.provider.Settings.ACTION_REQUEST_SCHEDULE_EXACT_ALARM))).show();return;}
         AlarmReceiver.scheduleNext(this);if(showToast)Toast.makeText(this,"Lembrete diário das 11:00 ativado!",Toast.LENGTH_LONG).show();
     }
-    @Override protected void onResume(){super.onResume();if(prefs!=null){if(refreshMissionCycle()&&page!=null)showHome();cycleHandler.removeCallbacks(cycleCheck);cycleHandler.postDelayed(cycleCheck,1000);AlarmManager am=(AlarmManager)getSystemService(ALARM_SERVICE);if(Build.VERSION.SDK_INT<31||am.canScheduleExactAlarms())AlarmReceiver.scheduleNext(this);}}
-    @Override protected void onPause(){super.onPause();cycleHandler.removeCallbacks(cycleCheck);}
+    @Override protected void onResume(){super.onResume();if(prefs!=null){if(prefs.getBoolean("walk_tracking",false))refreshWalkSensor();if(refreshMissionCycle()&&page!=null)showHome();cycleHandler.removeCallbacks(cycleCheck);cycleHandler.postDelayed(cycleCheck,1000);AlarmManager am=(AlarmManager)getSystemService(ALARM_SERVICE);if(Build.VERSION.SDK_INT<31||am.canScheduleExactAlarms())AlarmReceiver.scheduleNext(this);}}
+    @Override protected void onPause(){super.onPause();cycleHandler.removeCallbacks(cycleCheck);if(stepSensorManager!=null)stepSensorManager.unregisterListener(this);}
 }
