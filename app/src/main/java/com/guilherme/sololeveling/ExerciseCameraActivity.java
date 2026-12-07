@@ -53,7 +53,9 @@ public class ExerciseCameraActivity extends ComponentActivity {
         exerciseType = getIntent().getStringExtra("exercise_type");
         if (exerciseType == null) exerciseType = "pushup";
         goal = getIntent().getIntExtra("exercise_goal", 100);
-        String today = new java.text.SimpleDateFormat("yyyyMMdd", java.util.Locale.US).format(new java.util.Date());
+        java.util.Calendar cycle = java.util.Calendar.getInstance();
+        if (cycle.get(java.util.Calendar.HOUR_OF_DAY) < 11) cycle.add(java.util.Calendar.DAY_OF_YEAR, -1);
+        String today = new java.text.SimpleDateFormat("yyyyMMdd", java.util.Locale.US).format(cycle.getTime());
         progressKey = "camera_reps_" + exerciseType + "_" + today;
         repetitions = getSharedPreferences("hunter_system", MODE_PRIVATE).getInt(progressKey, 0);
         cameraExecutor = Executors.newSingleThreadExecutor();
