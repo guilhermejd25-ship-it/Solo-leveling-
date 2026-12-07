@@ -17,7 +17,7 @@ import java.util.*;
 
 public class MainActivity extends Activity {
     private static final int BG=0xFF070B16, PANEL=0xFF111B30, BLUE=0xFF65A8FF, PURPLE=0xFF9A75FF, GOLD=0xFFFFD477, MUTED=0xFFAFBDD5;
-    private final String[] taskNames={"100 FLEXÕES","100 ABDOMINAIS","CORRER 1 KM"};
+    private final String[] taskNames={"50 FLEXÕES","100 ABDOMINAIS","CORRER 1 KM"};
     private final String[] loot={"Poção de Energia","Pedra de Evolução","Anel do Caçador","Fragmento Sombrio","Moedas do Sistema"};
     private final String[] barukaAllies={"Batedor de Gelo","Arqueiro Élfico","Guerreiro Élfico"};
     private final String[] igrisAllies={"Escudeiro Vermelho","Cavaleiro da Guarda","Comandante da Tropa"};
@@ -177,8 +177,8 @@ public class MainActivity extends Activity {
         TextView foot=label("Missões são metas de jogo, não obrigações. Descanse, adapte e pare se sentir dor ou mal-estar.",11,MUTED,false);foot.setPadding(dp(3),dp(6),dp(3),0);page.addView(foot);
     }
     private void completeTask(int i){if(done[i])return;done[i]=true;save();reward("MISSÃO CONCLUÍDA: "+taskNames[i],25);showHome();}
-    private void openCamera(int task){Intent i=new Intent(this,ExerciseCameraActivity.class);i.putExtra("exercise_type",task==0?"pushup":"situp");i.putExtra("exercise_goal",100);startActivityForResult(i,700+task);}
-    @Override protected void onActivityResult(int request,int result,Intent data){super.onActivityResult(request,result,data);if(result!=RESULT_OK||data==null)return;int task=request-700;if(task<0||task>1)return;int reps=data.getIntExtra("repetitions",0);new AlertDialog.Builder(this).setTitle("CONTAGEM REGISTRADA").setMessage(reps+" repetições detectadas.").setPositiveButton("OK",(d,w)->{if(reps>=100)completeTask(task);else showHome();}).show();}
+    private void openCamera(int task){Intent i=new Intent(this,ExerciseCameraActivity.class);i.putExtra("exercise_type",task==0?"pushup":"situp");i.putExtra("exercise_goal",task==0?50:100);startActivityForResult(i,700+task);}
+    @Override protected void onActivityResult(int request,int result,Intent data){super.onActivityResult(request,result,data);if(result!=RESULT_OK||data==null)return;int task=request-700;if(task<0||task>1)return;int reps=data.getIntExtra("repetitions",0);new AlertDialog.Builder(this).setTitle("CONTAGEM REGISTRADA").setMessage(reps+" repetições detectadas.").setPositiveButton("OK",(d,w)->{if(reps>=(task==0?50:100))completeTask(task);else showHome();}).show();}
     private void showDungeons(){
         String[] names={"Dungeon Rank E","Dungeon Rank D","Dungeon Rank C","Dungeon Rank B","Dungeon Rank A","Dungeon Rank S"};
         String[] bosses={"Guerreiro Goblin","Cavaleiro de Pedra","Aranha Gigante","Guardião das Chamas","Comandante das Sombras","General do Portal"};
