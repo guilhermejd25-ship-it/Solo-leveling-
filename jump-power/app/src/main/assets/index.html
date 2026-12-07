@@ -39,6 +39,9 @@ input[type=number],input[type=text]{width:100%;padding:13px;border-radius:11px;b
 <div style="margin-top:17px" class="row"><strong style="font-size:13px">Meta semanal sugerida</strong><span class="tiny" id="weeklyLabel">0 de 2 sessões</span></div><div class="progress"><span id="weeklyBar"></span></div><p class="tiny">Comece com até 2 sessões por semana, em dias não consecutivos. Descansar também faz parte do progresso.</p>
 <button class="primary" onclick="goById('treino')">IR PARA O TREINO</button></div>
 <div class="card"><h2>Seu próximo passo</h2><p class="muted" id="nextTip">Faça o aquecimento antes de começar e priorize movimentos controlados.</p></div>
+<div class="card"><div class="row"><h2>Calendário da semana</h2><span class="pill">7 DIAS</span></div><div id="weekCalendar" class="week-grid"></div><p class="tiny">Os dias marcados mostram quando você concluiu uma sessão.</p></div>
+<div class="card"><div class="row"><h2>Conquistas desbloqueadas</h2><span class="pill">JORNADA</span></div><div id="achievementGrid" class="achievement-grid"></div></div>
+<div class="card"><h2>Recorde pessoal</h2><div class="row"><div><div class="metric" id="personalBest">-- cm</div><div class="tiny">maior medição registrada</div></div><div class="pill" id="measurementCount">0 MEDIÇÕES</div></div></div>
 <div class="warning">Segurança primeiro: interrompa se sentir dor, tontura ou mal-estar. Se tiver lesão ou alguma condição de saúde, peça orientação a um profissional antes de treinar.</div>
 </section>
 <section id="treino" class="page">
