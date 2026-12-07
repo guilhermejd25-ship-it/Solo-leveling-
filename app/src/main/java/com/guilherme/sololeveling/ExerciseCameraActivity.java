@@ -107,7 +107,7 @@ public class ExerciseCameraActivity extends ComponentActivity {
                         .addOnCompleteListener(task -> { processing=false; imageProxy.close(); });
                 });
                 provider.unbindAll();
-                provider.bindToLifecycle(this,CameraSelector.DEFAULT_BACK_CAMERA,preview,analysis);
+                provider.bindToLifecycle(this,CameraSelector.DEFAULT_FRONT_CAMERA,preview,analysis);
             } catch(Exception e) {
                 instructionText.setText("Não foi possível iniciar a câmera. Verifique a permissão.");
             }
