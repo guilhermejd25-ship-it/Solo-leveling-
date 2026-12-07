@@ -31,7 +31,7 @@ public class MainActivity extends Activity {
     @Override public void onCreate(Bundle b){
         super.onCreate(b);
         getWindow().setStatusBarColor(BG); getWindow().setNavigationBarColor(BG);
-        prefs=getSharedPreferences("hunter_system_v2",MODE_PRIVATE);
+        prefs=getSharedPreferences("hunter_system",MODE_PRIVATE);
         String today=today();
         if(!today.equals(prefs.getString("date",""))){prefs.edit().putString("date",today).putBoolean("task0",false).putBoolean("task1",false).putBoolean("task2",false).apply();}
         level=prefs.getInt("level",1);xp=prefs.getInt("xp",0);coins=prefs.getInt("coins",0);castleFloor=prefs.getInt("castle_floor",1);
