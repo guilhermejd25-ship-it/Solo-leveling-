@@ -69,6 +69,10 @@ public class MainActivity extends Activity {
     }
 
     private void maybeShowSecretMission(String today) {
+        Calendar calendar = Calendar.getInstance();
+        int weekday = calendar.get(Calendar.DAY_OF_WEEK);
+        // Sábado e domingo são os dias reservados para eventos secretos leves.
+        if (weekday != Calendar.SATURDAY && weekday != Calendar.SUNDAY) return;
         if (prefs.getBoolean("secret_seen_"+today,false)) return;
         Random dailyRandom = new Random(today.hashCode() * 31L + 7L);
         if (dailyRandom.nextInt(3) != 0) return;
