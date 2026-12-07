@@ -10,6 +10,9 @@ import android.view.Gravity;
 import android.widget.*;
 import java.text.SimpleDateFormat;
 import java.util.*;
+import org.json.JSONArray;
+import org.json.JSONObject;
+import org.json.JSONException;
 
 public class HunterHubActivity extends Activity {
     private static final int BG=0xFF070B16, PANEL=0xFF111B30, BLUE=0xFF65A8FF, PURPLE=0xFF9A75FF, GOLD=0xFFFFD477, MUTED=0xFFAFBDD5;
@@ -48,7 +51,7 @@ public class HunterHubActivity extends Activity {
         LinearLayout quests=card("MISSÕES SECUNDÁRIAS • SEM PRESSÃO");String[] quest={"Ler algumas páginas ou aprender algo novo","Organizar um pequeno espaço","Beber água ao longo do dia","Reservar um momento para descansar"};String date=new SimpleDateFormat("yyyyMMdd",Locale.US).format(new Date());for(int i=0;i<quest.length;i++){final int idx=i;final String key="side_"+date+"_"+idx;CheckBox cb=new CheckBox(this);cb.setText(quest[idx]);cb.setTextColor(Color.WHITE);cb.setTextSize(13);cb.setChecked(p.getBoolean(key,false));cb.setEnabled(!p.getBoolean(key,false));cb.setOnCheckedChangeListener((v,checked)->{if(checked&&!p.getBoolean(key,false)){p.edit().putBoolean(key,true).apply();addSideXp(10);Toast.makeText(this,"+10 XP • Missão registrada!",Toast.LENGTH_SHORT).show();render();}});quests.addView(cb);}
         LinearLayout achievements=card("CONQUISTAS");String[] ach={"Primeiro Despertar • alcançar nível 2","Caçador Experiente • alcançar nível 10","Classe de Elite • alcançar nível 20","Lenda do Sistema • alcançar nível 50","Colecionador • recrutar uma sombra","Conquistador • derrotar um Monarca"};boolean[] unlocked={level>=2,level>=10,level>=20,level>=50,!p.getStringSet("shadow_army",new HashSet<>()).isEmpty(),!p.getStringSet("defeated_monarchs",new HashSet<>()).isEmpty()};for(int i=0;i<ach.length;i++)addLine(achievements,(unlocked[i]?"✦ ":"◇ ")+ach[i],13,unlocked[i]?GOLD:MUTED,unlocked[i]);
         LinearLayout legacy=card("REGISTRO DO CAÇADOR");addLine(legacy,"Andar atual do Castelo: "+p.getInt("castle_floor",1)+"/100",13,Color.WHITE,false);addLine(legacy,"Sombras recrutadas: "+p.getStringSet("shadow_army",new HashSet<>()).size(),13,Color.WHITE,false);addLine(legacy,"Monarcas derrotados: "+p.getStringSet("defeated_monarchs",new HashSet<>()).size()+"/8",13,Color.WHITE,false);addLine(legacy,"Itens no inventário: "+p.getStringSet("inventory",new HashSet<>()).size(),13,Color.WHITE,false);
-        LinearLayout tools=card("FERRAMENTAS");button(tools,"LOJA DE TÍTULOS",()->showTitleShop());button(tools,"DIÁRIO DE MISSÕES",()->showJournal());button(tools,"VOLTAR AO SISTEMA PRINCIPAL",()->finish());
+        LinearLayout tools=card("FERRAMENTAS");button(tools,"LOJA DE TÍTULOS",()->showTitleShop());button(tools,"DIÁRIO DE MISSÕES",()->showJournal());button(tools,"EXPORTAR BACKUP DO CAÇADOR",()->exportBackup());button(tools,"VOLTAR AO SISTEMA PRINCIPAL",()->finish());
         TextView footer=text("Seu ritmo importa. Missões secundárias são opcionais e podem ser ignoradas sem perder progresso.",11,MUTED,false);footer.setPadding(dp(4),dp(3),dp(4),0);root.addView(footer);setContentView(scroll);
     }
     private int xpRequired(int currentLevel){return 100+(Math.max(1,currentLevel)-1)*25;}
@@ -58,6 +61,21 @@ public class HunterHubActivity extends Activity {
     private String skillDescription(int i){String[] d={"Movimentação silenciosa no universo do jogo.","Aumenta a percepção do seu personagem.","Permite comandar mais sombras na história.","Título lendário desbloqueado no nível 20."};return d[i];}
     private void editProfile(){EditText input=new EditText(this);input.setSingleLine(true);input.setText(p.getString("hunter_name","Guilherme"));new AlertDialog.Builder(this).setTitle("NOME DO CAÇADOR").setView(input).setNegativeButton("CANCELAR",null).setPositiveButton("SALVAR",(d,w)->{String n=input.getText().toString().trim();if(!n.isEmpty())p.edit().putString("hunter_name",n.substring(0,Math.min(22,n.length()))).apply();render();}).show();}
     private void showTitleShop(){String[] options={"Caçador Recém-Desperto • grátis","Lobo Solitário • 100 moedas","Comandante das Sombras • 250 moedas","Monarca das Sombras • 500 moedas"};new AlertDialog.Builder(this).setTitle("LOJA DE TÍTULOS").setItems(options,(d,n)->{int[] costs={0,100,250,500};if(n==3&&level<20){message("BLOQUEADO","Alcance o nível 20 para comprar este título.");return;}if(coins<costs[n]){message("MOEDAS INSUFICIENTES","Você precisa de "+costs[n]+" moedas.");return;}String[] owned=p.getString("owned_titles","Caçador Recém-Desperto").split("\\|");String chosen=titles[n];boolean has=false;for(String x:owned)if(x.equals(chosen))has=true;if(!has){coins-=costs[n];String all=p.getString("owned_titles","Caçador Recém-Desperto");p.edit().putString("owned_titles",all+"|"+chosen).putInt("coins",coins).apply();}p.edit().putString("hunter_title",chosen).apply();message("TÍTULO EQUIPADO",chosen);render();}).show();}
+    private void exportBackup(){
+        try{
+            JSONObject backup=new JSONObject();backup.put("format","SoloLevelingUltimate");backup.put("backup_version",1);
+            backup.put("hunter_name",p.getString("hunter_name","Guilherme"));backup.put("hunter_title",p.getString("hunter_title","Caçador Recém-Desperto"));
+            backup.put("level",p.getInt("level",1));backup.put("xp",p.getInt("xp",0));backup.put("coins",p.getInt("coins",0));
+            backup.put("castle_floor",p.getInt("castle_floor",1));backup.put("stat_points_spent",p.getInt("stat_points_spent",0));
+            JSONArray tasks=new JSONArray();for(int i=0;i<3;i++)tasks.put(p.getBoolean("task"+i,false));backup.put("daily_missions",tasks);
+            JSONArray inventory=new JSONArray();for(String item:p.getStringSet("inventory",new HashSet<>()))inventory.put(item);backup.put("inventory",inventory);
+            JSONArray shadows=new JSONArray();for(String item:p.getStringSet("shadow_army",new HashSet<>()))shadows.put(item);backup.put("shadows",shadows);
+            JSONArray monarchs=new JSONArray();for(String item:p.getStringSet("defeated_monarchs",new HashSet<>()))monarchs.put(item);backup.put("defeated_monarchs",monarchs);
+            JSONObject stats=new JSONObject();for(String key:new String[]{"str","agi","vit","int","per"})stats.put(key,p.getInt("stat_"+key,5));backup.put("attributes",stats);
+            Intent share=new Intent(Intent.ACTION_SEND);share.setType("text/plain");share.putExtra(Intent.EXTRA_SUBJECT,"Backup do Solo Leveling ULTIMATE");share.putExtra(Intent.EXTRA_TEXT,backup.toString(2));
+            startActivity(Intent.createChooser(share,"Salvar ou enviar backup"));
+        }catch(JSONException e){message("ERRO NO BACKUP","Não foi possível preparar o arquivo de progresso.");}
+    }
     private void showJournal(){StringBuilder s=new StringBuilder();String[] names={"50 flexões","100 abdominais","Corrida de 1 km"};for(int i=0;i<3;i++)s.append(names[i]).append(": ").append(p.getBoolean("task"+i,false)?"registrada":"ainda não registrada").append("\n");s.append("\nXP atual: ").append(p.getInt("xp",0)).append("/").append(xpRequired(p.getInt("level",1)));s.append("\nNível: ").append(p.getInt("level",1));message("DIÁRIO DO SISTEMA",s.toString());}
     private void message(String title,String body){new AlertDialog.Builder(this).setTitle(title).setMessage(body).setPositiveButton("OK",null).show();}
 }
