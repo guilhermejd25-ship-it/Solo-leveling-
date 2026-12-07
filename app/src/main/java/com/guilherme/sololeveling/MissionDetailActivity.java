@@ -27,7 +27,7 @@ public class MissionDetailActivity extends Activity {
         boolean done=p.getBoolean("task"+index,false);c.addView(text(done?"STATUS: CONCLUÍDA NESTE CICLO":"STATUS: AGUARDANDO REGISTRO",12,done?GOLD:BLUE,true));
         if(index==0||index==1){
             String type=index==0?"pushup":"situp";int goal=index==0?50:100;
-            int saved=p.getInt("camera_reps_"+type+"_"+new java.text.SimpleDateFormat("yyyyMMdd",java.util.Locale.US).format(new java.util.Date()),0);
+            java.util.Calendar cycle=java.util.Calendar.getInstance();if(cycle.get(java.util.Calendar.HOUR_OF_DAY)<11)cycle.add(java.util.Calendar.DAY_OF_YEAR,-1);String cycleDate=new java.text.SimpleDateFormat("yyyyMMdd",java.util.Locale.US).format(cycle.getTime());int saved=p.getInt("camera_reps_"+type+"_"+cycleDate,0);
             c.addView(text("PROGRESSO DA CÂMERA: "+Math.min(saved,goal)+" / "+goal,13,BLUE,true));
             button(root,"ABRIR CONTADOR COM CÂMERA",()->{if(done){send("back");return;}send("camera");});
             button(root,"REGISTRAR META CONCLUÍDA MANUALMENTE",()->{if(done){send("back");return;}send("complete");});
