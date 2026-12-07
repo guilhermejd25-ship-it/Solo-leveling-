@@ -172,6 +172,7 @@ public class MainActivity extends Activity {
         action(menu,"INVENTÁRIO E BAÚS",()->showInventory());
         action(menu,"STATUS E ATRIBUTOS",()->showStatus());
         action(menu,"HUNTER ARCHIVE • NOVA CENTRAL RPG",()->startActivity(new Intent(this,HunterHubActivity.class)));
+        action(menu,"BIBLIOTECA DE EXERCÍCIOS",()->startActivity(new Intent(this,ExerciseLibraryActivity.class)));
         section("LEMBRETE DO SISTEMA");
         LinearLayout alarm=card();line(alarm,"DESPERTADOR DIÁRIO • 11:00",15,Color.WHITE,true);line(alarm,"Um lembrete para conferir suas missões. Você pode desativar ou ignorar.",12,MUTED,false);
         action(alarm,"ATIVAR / REATIVAR DESPERTADOR",()->configureDailyAlarm(true));
