@@ -134,14 +134,13 @@ public class MainActivity extends Activity implements android.hardware.SensorEve
         for(int i=0;i<3;i++)e.putBoolean("task"+i,done[i]);e.apply();
     }
     private String rank(){if(level>=100&&defeatedMonarchs.size()==8)return "MONARCA DAS SOMBRAS";if(level>=30)return "S";if(level>=20)return "A";if(level>=12)return "B";if(level>=7)return "C";if(level>=3)return "D";return "E";}
+    private int xpRequired(){return 100+(Math.max(1,level)-1)*25;}
     private void addXp(int amount){
-        xp+=amount;
-        int levelsGained=xp/100;
-        xp%=100;
+        xp+=amount;int levelsGained=0;
+        while(xp>=xpRequired()){xp-=xpRequired();level++;levelsGained++;}
         if(levelsGained>0){
-            level+=levelsGained;
             new AlertDialog.Builder(this).setTitle("LEVEL UP! • +"+levelsGained+" NÍVEIS")
-                .setMessage("Você avançou "+levelsGained+" nível(is) e agora está no nível "+level+".")
+                .setMessage("Você avançou "+levelsGained+" nível(is)! Agora está no nível "+level+". Próximo nível: "+xpRequired()+" XP.")
                 .setPositiveButton("CONTINUAR",null).show();
         }
         save();
@@ -169,8 +168,8 @@ public class MainActivity extends Activity implements android.hardware.SensorEve
         line(cover,"Caçador: Guilherme Messias Castro dos Santos",12,GOLD,true);
         line(cover,"Sua jornada começa agora.",12,MUTED,false);
         LinearLayout hero=card();line(hero,"CAÇADOR • PATENTE "+rank(),12,GOLD,true);line(hero,"NÍVEL "+level,28,Color.WHITE,true);
-        line(hero,"EXPERIÊNCIA  "+xp+" / 100 XP",12,MUTED,false);
-        ProgressBar xpbar=new ProgressBar(this,null,android.R.attr.progressBarStyleHorizontal);xpbar.setMax(100);xpbar.setProgress(xp);xpbar.setProgressTintList(android.content.res.ColorStateList.valueOf(BLUE));hero.addView(xpbar,new LinearLayout.LayoutParams(-1,dp(8)));
+        line(hero,"EXPERIÊNCIA  "+xp+" / "+xpRequired()+" XP",12,MUTED,false);
+        ProgressBar xpbar=new ProgressBar(this,null,android.R.attr.progressBarStyleHorizontal);xpbar.setMax(xpRequired());xpbar.setProgress(xp);xpbar.setProgressTintList(android.content.res.ColorStateList.valueOf(BLUE));hero.addView(xpbar,new LinearLayout.LayoutParams(-1,dp(8)));
         line(hero,"◈  "+coins+" MOEDAS",14,GOLD,true);
         section("MISSÕES DIÁRIAS");
         LinearLayout tasks=card();int completed=0;for(boolean v:done)if(v)completed++;
@@ -194,6 +193,7 @@ public class MainActivity extends Activity implements android.hardware.SensorEve
         action(menu,"INVENTÁRIO E BAÚS",()->showInventory());
         action(menu,"STATUS E ATRIBUTOS",()->showStatus());
         action(menu,"HUNTER ARCHIVE • NOVA CENTRAL RPG",()->startActivity(new Intent(this,HunterHubActivity.class)));
+        action(menu,"ARQUIVO MONARCA • CÓDICE, LOGIN E DESAFIOS",()->startActivity(new Intent(this,HunterCodexActivity.class)));
         action(menu,"BIBLIOTECA DE EXERCÍCIOS",()->startActivity(new Intent(this,ExerciseLibraryActivity.class)));
         section("LEMBRETE DO SISTEMA");
         LinearLayout alarm=card();line(alarm,"DESPERTADOR DIÁRIO • 11:00",15,Color.WHITE,true);line(alarm,"Um lembrete para conferir suas missões. Você pode desativar ou ignorar.",12,MUTED,false);
