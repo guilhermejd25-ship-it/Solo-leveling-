@@ -26,7 +26,7 @@ public class MissionDetailActivity extends Activity {
         c.addView(text("OBJETIVO",12,GOLD,true));TextView body=text(desc[index],15,Color.WHITE,false);body.setPadding(0,dp(9),0,dp(13));c.addView(body);c.addView(text("RECOMPENSA AO REGISTRAR: 100 XP + moedas do sistema",12,GOLD,true));
         boolean done=p.getBoolean("task"+index,false);c.addView(text(done?"STATUS: CONCLUÍDA NESTE CICLO":"STATUS: AGUARDANDO REGISTRO",12,done?GOLD:BLUE,true));
         if(index<2){button(root,"ABRIR BIBLIOTECA DE MOVIMENTOS",()->startActivity(new Intent(this,ExerciseLibraryActivity.class)));button(root,"REGISTRAR MISSÃO CONCLUÍDA",()->{if(done){send("back");return;}send("complete");});}
-        else {button(root,"INICIAR CONTADOR DE CAMINHADA",()->{if(done){send("back");return;}send("walk");});button(root,"ABRIR BIBLIOTECA DE MOVIMENTOS",()->startActivity(new Intent(this,ExerciseLibraryActivity.class)));}
+        else {button(root,"INICIAR CONTADOR DE CAMINHADA",()->{if(done){send("back");return;}send("walk");});button(root,"REGISTRAR CAMINHADA CONCLUÍDA",()->{if(done){send("back");return;}send("complete");});button(root,"ABRIR BIBLIOTECA DE MOVIMENTOS",()->startActivity(new Intent(this,ExerciseLibraryActivity.class)));}
         button(root,"VOLTAR À CENTRAL DE MISSÕES",()->{setResult(RESULT_CANCELED);finish();});
         TextView note=text("Missões são opcionais. Escolha atividades adequadas ao seu dia, descanse e pare se sentir dor, tontura ou mal-estar.",11,MUTED,false);note.setPadding(0,dp(17),0,0);root.addView(note);setContentView(scroll);
     }
