@@ -14,3 +14,9 @@ O GitHub Actions compila automaticamente o APK de debug a cada envio para a bran
 
 
 Build automático configurado pelo GitHub Actions.
+
+
+## Solo Leveling 3.0 • Hunter Archive
+- Central RPG do caçador, atributos, habilidades, títulos e conquistas.
+- Biblioteca de movimentos com alternativas leves e recuperação.
+- Missões opcionais e progresso local.
