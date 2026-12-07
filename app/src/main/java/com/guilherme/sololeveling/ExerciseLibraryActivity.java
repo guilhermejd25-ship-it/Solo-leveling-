@@ -25,7 +25,8 @@ public class ExerciseLibraryActivity extends Activity {
     private int dp(float v){return (int)(v*getResources().getDisplayMetrics().density+.5f);}
     private GradientDrawable bg(int color,int stroke,int radius){GradientDrawable d=new GradientDrawable();d.setColor(color);d.setCornerRadius(dp(radius));if(stroke!=0)d.setStroke(dp(1),stroke);return d;}
     private TextView label(String s,int size,int color,boolean bold){TextView t=new TextView(this);t.setText(s);t.setTextSize(size);t.setTextColor(color);if(bold)t.setTypeface(Typeface.DEFAULT,Typeface.BOLD);return t;}
-    @Override public void onCreate(Bundle b){super.onCreate(b);getWindow().setStatusBarColor(BG);getWindow().setNavigationBarColor(BG);
+    @Override public void onCreate(Bundle b){super.onCreate(b);
+        getWindow().addFlags(android.view.WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);getWindow().setStatusBarColor(BG);getWindow().setNavigationBarColor(BG);
         ScrollView scroll=new ScrollView(this);LinearLayout root=new LinearLayout(this);root.setOrientation(1);root.setPadding(dp(18),dp(20),dp(18),dp(28));root.setBackgroundColor(BG);scroll.addView(root);
         root.addView(label("SISTEMA • TREINAMENTO",11,BLUE,true));TextView title=label("BIBLIOTECA DE MOVIMENTOS",25,Color.WHITE,true);title.setPadding(0,dp(6),0,dp(4));root.addView(title);root.addView(label("Escolha movimentos que sejam confortáveis para você. Não precisa fazer todos.",13,MUTED,false));
         LinearLayout note=new LinearLayout(this);note.setOrientation(1);note.setPadding(dp(14),dp(13),dp(14),dp(13));note.setBackground(bg(0xFF202039,0xFF6D5A9D,14));LinearLayout.LayoutParams np=new LinearLayout.LayoutParams(-1,-2);np.topMargin=dp(14);np.bottomMargin=dp(14);root.addView(note,np);
