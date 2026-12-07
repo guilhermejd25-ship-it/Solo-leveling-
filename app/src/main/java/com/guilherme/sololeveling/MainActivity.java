@@ -17,7 +17,7 @@ import java.util.*;
 
 public class MainActivity extends Activity implements android.hardware.SensorEventListener {
     private static final int BG=0xFF070B16, PANEL=0xFF111B30, BLUE=0xFF65A8FF, PURPLE=0xFF9A75FF, GOLD=0xFFFFD477, MUTED=0xFFAFBDD5;
-    private final String[] taskNames={"50 FLEXÕES","100 ABDOMINAIS","CORRER 1 KM"};
+    private final String[] taskNames={"MOVIMENTO NO SEU RITMO","MOBILIDADE E RECUPERAÇÃO","CAMINHADA TRANQUILA"};
     private final String[] loot={"Poção de Energia","Pedra de Evolução","Anel do Caçador","Fragmento Sombrio","Moedas do Sistema"};
     private final String[] barukaAllies={"Batedor de Gelo","Arqueiro Élfico","Guerreiro Élfico"};
     private final String[] igrisAllies={"Escudeiro Vermelho","Cavaleiro da Guarda","Comandante da Tropa"};
@@ -171,30 +171,26 @@ public class MainActivity extends Activity implements android.hardware.SensorEve
         line(hero,"EXPERIÊNCIA  "+xp+" / "+xpRequired()+" XP",12,MUTED,false);
         ProgressBar xpbar=new ProgressBar(this,null,android.R.attr.progressBarStyleHorizontal);xpbar.setMax(xpRequired());xpbar.setProgress(xp);xpbar.setProgressTintList(android.content.res.ColorStateList.valueOf(BLUE));hero.addView(xpbar,new LinearLayout.LayoutParams(-1,dp(8)));
         line(hero,"◈  "+coins+" MOEDAS",14,GOLD,true);
-        section("MISSÕES DIÁRIAS");
-        LinearLayout tasks=card();int completed=0;for(boolean v:done)if(v)completed++;
-        line(tasks,"PROGRESSO  "+completed+" / 3",16,Color.WHITE,true);
-        if(completed==3)line(tasks,"MISSÕES CONCLUÍDAS • NOVAS MISSÕES LIBERAM ÀS 11:00",12,GOLD,true);
-        else line(tasks,"NOVO CICLO DE MISSÕES TODOS OS DIAS ÀS 11:00",11,MUTED,false);
-        for(int i=0;i<3;i++){
-            final int task=i;CheckBox cb=new CheckBox(this);cb.setText(taskNames[i]);cb.setTextColor(Color.WHITE);cb.setTextSize(14);cb.setChecked(done[i]);cb.setEnabled(i<2&&!done[i]);tasks.addView(cb);
-            TextView hint=label(i==0?"Adapte as séries ao seu nível e faça pausas.":i==1?"Movimentos confortáveis, sem forçar.":"Caminhada também pode ser uma adaptação.",11,MUTED,false);hint.setPadding(dp(34),0,0,dp(4));tasks.addView(hint);
-            if(i<2)action(tasks,"ABRIR CONTADOR DE CÂMERA",()->openCamera(task));
-            else action(tasks,"INICIAR / VER CAMINHADA DE 1 KM",()->openWalkTracker());
-            cb.setOnCheckedChangeListener((v,checked)->{if(checked)completeTask(task);});
-        }
-        section("ATALHOS DO SISTEMA");
-        LinearLayout menu=card();
-        action(menu,"PORTAIS E DUNGEONS",()->showDungeons());
-        action(menu,"CHEFES ESPECIAIS • BARUKA E IGRIS",()->showSpecialBosses());
-        action(menu,"CASTELO INFERNAL • "+castleFloor+"/100",()->showCastle());
-        action(menu,"CAMPANHA DOS 8 MONARCAS",()->showMonarchs());
-        action(menu,"EXÉRCITO DAS SOMBRAS",()->showArmy());
-        action(menu,"INVENTÁRIO E BAÚS",()->showInventory());
-        action(menu,"STATUS E ATRIBUTOS",()->showStatus());
-        action(menu,"HUNTER ARCHIVE • NOVA CENTRAL RPG",()->startActivity(new Intent(this,HunterHubActivity.class)));
-        action(menu,"ARQUIVO MONARCA • CÓDICE, LOGIN E DESAFIOS",()->startActivity(new Intent(this,HunterCodexActivity.class)));
-        action(menu,"BIBLIOTECA DE EXERCÍCIOS",()->startActivity(new Intent(this,ExerciseLibraryActivity.class)));
+        section("CENTRAL DE MISSÕES");
+        LinearLayout missionPanel=card();int completed=0;for(boolean v:done)if(v)completed++;
+        line(missionPanel,"PROGRESSO DIÁRIO  •  "+completed+" / 3",16,Color.WHITE,true);
+        ProgressBar missionBar=new ProgressBar(this,null,android.R.attr.progressBarStyleHorizontal);missionBar.setMax(3);missionBar.setProgress(completed);missionBar.setProgressTintList(android.content.res.ColorStateList.valueOf(PURPLE));missionPanel.addView(missionBar,new LinearLayout.LayoutParams(-1,dp(8)));
+        line(missionPanel,"Cada missão tem sua própria tela, instruções e registro. Novo ciclo às 11:00.",12,MUTED,false);
+        action(missionPanel,"ABRIR CENTRAL DE MISSÕES  →",()->startActivityForResult(new Intent(this,MissionCenterActivity.class),800));
+        section("MUNDO DO CAÇADOR");
+        LinearLayout adventure=card();line(adventure,"EXPLORAÇÃO E COMBATE",13,GOLD,true);
+        action(adventure,"PORTAIS E DUNGEONS",()->showDungeons());
+        action(adventure,"CHEFES ESPECIAIS • BARUKA E IGRIS",()->showSpecialBosses());
+        action(adventure,"CASTELO INFERNAL • "+castleFloor+"/100",()->showCastle());
+        action(adventure,"CAMPANHA DOS 8 MONARCAS",()->showMonarchs());
+        LinearLayout collection=card();line(collection,"COLEÇÃO E PROGRESSO",13,GOLD,true);
+        action(collection,"EXÉRCITO DAS SOMBRAS",()->showArmy());
+        action(collection,"INVENTÁRIO E BAÚS",()->showInventory());
+        LinearLayout hunter=card();line(hunter,"PERSONAGEM E SISTEMA",13,GOLD,true);
+        action(hunter,"STATUS E ATRIBUTOS",()->showStatus());
+        action(hunter,"HUNTER ARCHIVE • CENTRAL DO CAÇADOR",()->startActivity(new Intent(this,HunterHubActivity.class)));
+        action(hunter,"CÓDICE MONARCA • LOGIN E CONTRATOS",()->startActivity(new Intent(this,HunterCodexActivity.class)));
+        action(hunter,"BIBLIOTECA DE MOVIMENTOS",()->startActivity(new Intent(this,ExerciseLibraryActivity.class)));
         section("LEMBRETE DO SISTEMA");
         LinearLayout alarm=card();line(alarm,"DESPERTADOR DIÁRIO • 11:00",15,Color.WHITE,true);line(alarm,"Um lembrete para conferir suas missões. Você pode desativar ou ignorar.",12,MUTED,false);
         action(alarm,"ATIVAR / REATIVAR DESPERTADOR",()->configureDailyAlarm(true));
@@ -249,7 +245,20 @@ public class MainActivity extends Activity implements android.hardware.SensorEve
     }
     private void completeTask(int i){if(done[i])return;done[i]=true;save();reward("MISSÃO CONCLUÍDA: "+taskNames[i],100);showHome();}
     private void openCamera(int task){Intent i=new Intent(this,ExerciseCameraActivity.class);i.putExtra("exercise_type",task==0?"pushup":"situp");i.putExtra("exercise_goal",task==0?50:100);startActivityForResult(i,700+task);}
-    @Override protected void onActivityResult(int request,int result,Intent data){super.onActivityResult(request,result,data);if(result!=RESULT_OK||data==null)return;int task=request-700;if(task<0||task>1)return;int reps=data.getIntExtra("repetitions",0);new AlertDialog.Builder(this).setTitle("CONTAGEM REGISTRADA").setMessage(reps+" repetições detectadas.").setPositiveButton("OK",(d,w)->{if(reps>=(task==0?50:100))completeTask(task);else showHome();}).show();}
+    @Override protected void onActivityResult(int request,int result,Intent data){
+        super.onActivityResult(request,result,data);
+        if(request==800){
+            if(result!=RESULT_OK||data==null){showHome();return;}
+            String action=data.getStringExtra("mission_action");int task=data.getIntExtra("task_index",-1);
+            if("walk".equals(action)){openWalkTracker();return;}
+            if("complete".equals(action)&&task>=0&&task<3){completeTask(task);return;}
+            showHome();return;
+        }
+        if(result!=RESULT_OK||data==null)return;
+        int task=request-700;if(task<0||task>1)return;
+        int reps=data.getIntExtra("repetitions",0);
+        new AlertDialog.Builder(this).setTitle("CONTAGEM REGISTRADA").setMessage(reps+" repetições detectadas.").setPositiveButton("OK",(d,w)->{if(reps>=(task==0?50:100))completeTask(task);else showHome();}).show();
+    }
     private void showDungeons(){
         String[] names={"Dungeon Rank E","Dungeon Rank D","Dungeon Rank C","Dungeon Rank B","Dungeon Rank A","Dungeon Rank S"};
         String[] bosses={"Guerreiro Goblin","Cavaleiro de Pedra","Aranha Gigante","Guardião das Chamas","Comandante das Sombras","General do Portal"};
@@ -286,6 +295,6 @@ public class MainActivity extends Activity implements android.hardware.SensorEve
         AlarmManager am=(AlarmManager)getSystemService(ALARM_SERVICE);if(Build.VERSION.SDK_INT>=31&&!am.canScheduleExactAlarms()){if(showToast)new AlertDialog.Builder(this).setTitle("PERMISSÃO DO DESPERTADOR").setMessage("Permita alarmes exatos nas configurações do Android para ativar o lembrete das 11:00.").setNegativeButton("DEPOIS",null).setPositiveButton("ABRIR CONFIGURAÇÕES",(d,w)->startActivity(new Intent(android.provider.Settings.ACTION_REQUEST_SCHEDULE_EXACT_ALARM))).show();return;}
         AlarmReceiver.scheduleNext(this);if(showToast)Toast.makeText(this,"Lembrete diário das 11:00 ativado!",Toast.LENGTH_LONG).show();
     }
-    @Override protected void onResume(){super.onResume();if(prefs!=null){if(prefs.getBoolean("walk_tracking",false))refreshWalkSensor();if(refreshMissionCycle()&&page!=null)showHome();cycleHandler.removeCallbacks(cycleCheck);cycleHandler.postDelayed(cycleCheck,1000);AlarmManager am=(AlarmManager)getSystemService(ALARM_SERVICE);if(Build.VERSION.SDK_INT<31||am.canScheduleExactAlarms())AlarmReceiver.scheduleNext(this);}}
+    @Override protected void onResume(){super.onResume();if(prefs!=null){if(prefs.getBoolean("walk_tracking",false))refreshWalkSensor();boolean changed=refreshMissionCycle();for(int i=0;i<3;i++)done[i]=prefs.getBoolean("task"+i,false);level=prefs.getInt("level",1);xp=prefs.getInt("xp",0);coins=prefs.getInt("coins",0);castleFloor=prefs.getInt("castle_floor",1);if(changed&&page!=null)showHome();cycleHandler.removeCallbacks(cycleCheck);cycleHandler.postDelayed(cycleCheck,1000);AlarmManager am=(AlarmManager)getSystemService(ALARM_SERVICE);if(Build.VERSION.SDK_INT<31||am.canScheduleExactAlarms())AlarmReceiver.scheduleNext(this);}}
     @Override protected void onPause(){super.onPause();cycleHandler.removeCallbacks(cycleCheck);if(stepSensorManager!=null)stepSensorManager.unregisterListener(this);}
 }
