@@ -39,6 +39,7 @@ public class ExerciseCameraActivity extends ComponentActivity {
     private String exerciseType = "pushup";
     private int repetitions = 0;
     private int goal = 100;
+    private String progressKey;
     private boolean reachedDown = false;
     private boolean processing = false;
     private long lastCountAt = 0;
@@ -51,6 +52,9 @@ public class ExerciseCameraActivity extends ComponentActivity {
         exerciseType = getIntent().getStringExtra("exercise_type");
         if (exerciseType == null) exerciseType = "pushup";
         goal = getIntent().getIntExtra("exercise_goal", 100);
+        String today = new java.text.SimpleDateFormat("yyyyMMdd", java.util.Locale.US).format(new java.util.Date());
+        progressKey = "camera_reps_" + exerciseType + "_" + today;
+        repetitions = getSharedPreferences("hunter_system", MODE_PRIVATE).getInt(progressKey, 0);
         cameraExecutor = Executors.newSingleThreadExecutor();
         PoseDetectorOptions options = new PoseDetectorOptions.Builder()
             .setDetectorMode(PoseDetectorOptions.STREAM_MODE).build();
@@ -65,7 +69,7 @@ public class ExerciseCameraActivity extends ComponentActivity {
         title.setTextColor(Color.WHITE); title.setTextSize(22); title.setGravity(Gravity.CENTER);
         root.addView(title,new LinearLayout.LayoutParams(-1,dp(48)));
         countText = new TextView(this);
-        countText.setText("0 / "+goal); countText.setTextColor(Color.rgb(112,174,255));
+        countText.setText(repetitions+" / "+goal); countText.setTextColor(Color.rgb(112,174,255));
         countText.setTextSize(30); countText.setGravity(Gravity.CENTER);
         root.addView(countText,new LinearLayout.LayoutParams(-1,dp(54)));
         instructionText = new TextView(this);
@@ -221,6 +225,7 @@ public class ExerciseCameraActivity extends ComponentActivity {
             downFrames=0;
             if (upFrames>=3 && reachedDown) {
                 repetitions++;
+                persistRepetitions();
                 reachedDown=false;
                 lastCountAt=now;
                 upFrames=0;
@@ -239,7 +244,12 @@ public class ExerciseCameraActivity extends ComponentActivity {
         });
     }
 
+    private void persistRepetitions() {
+        if (progressKey != null) getSharedPreferences("hunter_system", MODE_PRIVATE).edit().putInt(progressKey, repetitions).apply();
+    }
+
     private void finishWithResult() {
+        persistRepetitions();
         getIntent().putExtra("repetitions",repetitions);
         setResult(RESULT_OK,getIntent());
         finish();
@@ -251,7 +261,17 @@ public class ExerciseCameraActivity extends ComponentActivity {
         else { setResult(RESULT_CANCELED); finish(); }
     }
 
+    @Override public void onBackPressed() {
+        finishWithResult();
+    }
+
+    @Override protected void onStop() {
+        persistRepetitions();
+        super.onStop();
+    }
+
     @Override protected void onDestroy() {
+        persistRepetitions();
         super.onDestroy();
         if(detector!=null) detector.close();
         if(cameraExecutor!=null) cameraExecutor.shutdown();
