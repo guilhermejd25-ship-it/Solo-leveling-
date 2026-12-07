@@ -2,7 +2,7 @@ name: Build Android APK
 
 on:
   push:
-    branches: [ "main" ]
+    branches: [ "main", "solo-leveling-ultimate" ]
   workflow_dispatch:
 
 permissions:
