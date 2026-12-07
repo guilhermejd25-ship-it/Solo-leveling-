@@ -98,8 +98,8 @@ public class MainActivity extends Activity implements android.hardware.SensorEve
 
         boolean imageLoaded=false;
         try {
-            android.graphics.Bitmap splashBitmap=BitmapFactory.decodeResource(getResources(),R.drawable.sung_jin_woo_cover);
-            if(splashBitmap!=null){art.setImageBitmap(splashBitmap);imageLoaded=true;}
+            art.setImageResource(R.drawable.sung_jin_woo_cover);
+            imageLoaded=true;
         } catch(RuntimeException ignored) {}
         if(!imageLoaded){
             try {
@@ -190,16 +190,15 @@ public class MainActivity extends Activity implements android.hardware.SensorEve
         init("SISTEMA • PORTAL DO CAÇADOR","SOLO LEVELING","Seu despertar começa aqui. Evolua no seu ritmo.");
         LinearLayout cover=card();
         ImageView artwork=new ImageView(this);
-        android.graphics.Bitmap coverBitmap=BitmapFactory.decodeResource(getResources(),R.drawable.sung_jin_woo_cover);
-        if(coverBitmap!=null){
-            artwork.setImageBitmap(coverBitmap);
+        try {
+            artwork.setImageResource(R.drawable.sung_jin_woo_cover);
             artwork.setScaleType(ImageView.ScaleType.CENTER_CROP);
             artwork.setBackground(bg(0xFF080D1D,0xFF7655D9,14));
             artwork.setClipToOutline(true);
             LinearLayout.LayoutParams artParams=new LinearLayout.LayoutParams(-1,dp(172));
             artParams.bottomMargin=dp(12);
             cover.addView(artwork,artParams);
-        }
+        } catch(RuntimeException ignored) {}
         line(cover,"BEM-VINDO AO SISTEMA, GUILHERME!",17,Color.WHITE,true);
         line(cover,"Caçador: Guilherme Messias Castro dos Santos",12,GOLD,true);
         line(cover,"Sua jornada começa agora.",12,MUTED,false);
