@@ -11,8 +11,8 @@ import android.widget.*;
 public class MissionCenterActivity extends Activity {
     private static final int BG=0xFF070B16,PANEL=0xFF111B30,BLUE=0xFF65A8FF,GOLD=0xFFFFD477,MUTED=0xFFAFBDD5,PURPLE=0xFF9A75FF;
     private SharedPreferences p;private LinearLayout root;
-    private final String[] names={"MOVIMENTO NO SEU RITMO","MOBILIDADE E RECUPERAÇÃO","CAMINHADA TRANQUILA"};
-    private final String[] subtitles={"Escolha uma atividade confortável na biblioteca","Uma pausa ativa ou um dia de recuperação","Caminhe em ritmo confortável, sem pressa"};
+    private final String[] names={"50 FLEXÕES","100 ABDOMINAIS","CORRER 1 KM"};
+    private final String[] subtitles={"Contador de repetições com câmera e opção de registro manual","Contador de repetições com câmera e opção de registro manual","Acompanhe a caminhada pelo sensor de passos ou registre pelo app de saúde"};
     private int dp(float v){return (int)(v*getResources().getDisplayMetrics().density+.5f);}
     private GradientDrawable shape(int color,int stroke,int radius){GradientDrawable d=new GradientDrawable();d.setColor(color);d.setCornerRadius(dp(radius));if(stroke!=0)d.setStroke(dp(1),stroke);return d;}
     private TextView text(String s,int size,int color,boolean bold){TextView t=new TextView(this);t.setText(s);t.setTextSize(size);t.setTextColor(color);if(bold)t.setTypeface(Typeface.DEFAULT,Typeface.BOLD);return t;}
@@ -24,7 +24,7 @@ public class MissionCenterActivity extends Activity {
         ScrollView scroll=new ScrollView(this);root=new LinearLayout(this);root.setOrientation(1);root.setPadding(dp(18),dp(20),dp(18),dp(28));root.setBackgroundColor(BG);scroll.addView(root);
         root.addView(text("SISTEMA • PAINEL DE OPERAÇÕES",11,BLUE,true));
         TextView title=text("CENTRAL DE MISSÕES",27,Color.WHITE,true);title.setPadding(0,dp(5),0,dp(4));root.addView(title);
-        root.addView(text("Cada missão tem uma página própria. Escolha a que combina com seu dia. Nenhuma exige treinar até a exaustão.",13,MUTED,false));
+        root.addView(text("Cada missão tem sua própria página e progresso. As quantidades são metas do jogo, não obrigações: adapte, faça pausas e escolha descansar quando precisar.",13,MUTED,false));
         int completed=0;for(int i=0;i<3;i++)if(p.getBoolean("task"+i,false))completed++;
         LinearLayout progress=card();progress.addView(text("CICLO DIÁRIO  •  "+completed+" / 3 CONCLUÍDAS",15,GOLD,true));
         ProgressBar bar=new ProgressBar(this,null,android.R.attr.progressBarStyleHorizontal);bar.setMax(3);bar.setProgress(completed);bar.setProgressTintList(android.content.res.ColorStateList.valueOf(PURPLE));progress.addView(bar,new LinearLayout.LayoutParams(-1,dp(9)));
