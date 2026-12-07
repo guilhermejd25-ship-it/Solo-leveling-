@@ -138,7 +138,7 @@ public class ExerciseCameraActivity extends Activity {
             updateRep(angle,95,155);
         } else {
             angle=angle(shoulder,hip,knee);
-            updateRep(angle,65,135);
+            updateRep(angle,145,100);
         }
     }
 
