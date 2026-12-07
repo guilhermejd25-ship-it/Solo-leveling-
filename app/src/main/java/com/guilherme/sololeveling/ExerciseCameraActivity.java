@@ -118,35 +118,68 @@ public class ExerciseCameraActivity extends ComponentActivity {
     }
 
     private void analyzePose(Pose pose) {
-        PoseLandmark shoulder=pose.getPoseLandmark(PoseLandmark.LEFT_SHOULDER);
-        PoseLandmark hip=pose.getPoseLandmark(PoseLandmark.LEFT_HIP);
-        PoseLandmark knee=pose.getPoseLandmark(PoseLandmark.LEFT_KNEE);
-        PoseLandmark elbow=pose.getPoseLandmark(PoseLandmark.LEFT_ELBOW);
-        PoseLandmark wrist=pose.getPoseLandmark(PoseLandmark.LEFT_WRIST);
-        if(shoulder==null||hip==null||knee==null) {
-            shoulder=pose.getPoseLandmark(PoseLandmark.RIGHT_SHOULDER);
-            hip=pose.getPoseLandmark(PoseLandmark.RIGHT_HIP);
-            knee=pose.getPoseLandmark(PoseLandmark.RIGHT_KNEE);
-            elbow=pose.getPoseLandmark(PoseLandmark.RIGHT_ELBOW);
-            wrist=pose.getPoseLandmark(PoseLandmark.RIGHT_WRIST);
+        // Escolhe automaticamente o lado mais visível para evitar falhas quando
+        // um braço/perna fica parcialmente escondido na imagem.
+        PoseLandmark leftShoulder=pose.getPoseLandmark(PoseLandmark.LEFT_SHOULDER);
+        PoseLandmark leftHip=pose.getPoseLandmark(PoseLandmark.LEFT_HIP);
+        PoseLandmark leftKnee=pose.getPoseLandmark(PoseLandmark.LEFT_KNEE);
+        PoseLandmark leftElbow=pose.getPoseLandmark(PoseLandmark.LEFT_ELBOW);
+        PoseLandmark leftWrist=pose.getPoseLandmark(PoseLandmark.LEFT_WRIST);
+
+        PoseLandmark rightShoulder=pose.getPoseLandmark(PoseLandmark.RIGHT_SHOULDER);
+        PoseLandmark rightHip=pose.getPoseLandmark(PoseLandmark.RIGHT_HIP);
+        PoseLandmark rightKnee=pose.getPoseLandmark(PoseLandmark.RIGHT_KNEE);
+        PoseLandmark rightElbow=pose.getPoseLandmark(PoseLandmark.RIGHT_ELBOW);
+        PoseLandmark rightWrist=pose.getPoseLandmark(PoseLandmark.RIGHT_WRIST);
+
+        PoseLandmark shoulder, hip, knee, elbow, wrist;
+        float leftScore = visibility(leftShoulder) + visibility(leftHip) + visibility(leftKnee);
+        float rightScore = visibility(rightShoulder) + visibility(rightHip) + visibility(rightKnee);
+        if (exerciseType.equals("pushup")) {
+            leftScore += visibility(leftElbow) + visibility(leftWrist);
+            rightScore += visibility(rightElbow) + visibility(rightWrist);
         }
-        if(shoulder==null||hip==null||knee==null) {
-            runOnUiThread(() -> instructionText.setText("Corpo não detectado. Afaste um pouco o celular e fique de lado."));
+        if (leftScore >= rightScore) {
+            shoulder=leftShoulder; hip=leftHip; knee=leftKnee;
+            elbow=leftElbow; wrist=leftWrist;
+        } else {
+            shoulder=rightShoulder; hip=rightHip; knee=rightKnee;
+            elbow=rightElbow; wrist=rightWrist;
+        }
+
+        if (visibility(shoulder)<0.55f || visibility(hip)<0.55f ||
+            visibility(knee)<0.55f) {
+            resetPoseFrames();
+            runOnUiThread(() -> instructionText.setText(
+                "Não consigo ver seu corpo inteiro. Afaste o celular e fique de lado."));
             return;
         }
-        // Ignore landmarks with low confidence to prevent random pose jumps.
-        if (shoulder.getInFrameLikelihood()<0.70f || hip.getInFrameLikelihood()<0.70f ||
-            knee.getInFrameLikelihood()<0.70f) return;
-        double angle;
-        if(exerciseType.equals("pushup")) {
-            if(elbow==null||wrist==null || elbow.getInFrameLikelihood()<0.70f ||
-                wrist.getInFrameLikelihood()<0.70f) return;
-            angle=angle(shoulder,elbow,wrist);
-            updateRep(angle,85,160);
+
+        double measuredAngle;
+        if (exerciseType.equals("pushup")) {
+            if (visibility(elbow)<0.55f || visibility(wrist)<0.55f) {
+                resetPoseFrames();
+                runOnUiThread(() -> instructionText.setText(
+                    "Mostre também o braço inteiro para a câmera."));
+                return;
+            }
+            measuredAngle=angle(shoulder,elbow,wrist);
+            // Cotovelo dobrado = descida; braço estendido = retorno.
+            updateRep(measuredAngle,100,150);
         } else {
-            angle=angle(shoulder,hip,knee);
-            updateRep(angle,155,95);
+            // No abdominal, o ângulo do quadril diminui ao subir e aumenta ao deitar.
+            measuredAngle=angle(shoulder,hip,knee);
+            updateRep(measuredAngle,110,145);
         }
+    }
+
+    private float visibility(PoseLandmark landmark) {
+        return landmark == null ? 0f : landmark.getInFrameLikelihood();
+    }
+
+    private void resetPoseFrames() {
+        downFrames=0;
+        upFrames=0;
     }
 
     private double angle(PoseLandmark a,PoseLandmark b,PoseLandmark c) {
