@@ -16,6 +16,8 @@
         <activity android:name=".ExerciseCameraActivity" android:exported="false" />
         <activity android:name=".AlarmActivity" android:exported="false" android:showWhenLocked="true" android:turnScreenOn="true" />
         <receiver android:name=".AlarmReceiver" android:enabled="true" android:exported="false" />
+        <activity android:name=".MissionDetailActivity" android:exported="false" />
+        <activity android:name=".MissionCenterActivity" android:exported="false" />
         <activity android:name=".HunterCodexActivity" android:exported="false" />
         <activity android:name=".HunterHubActivity" android:exported="false" />
         <activity android:name=".ExerciseLibraryActivity" android:exported="false" />
