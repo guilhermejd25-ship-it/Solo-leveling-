@@ -77,6 +77,21 @@ public class MainActivity extends Activity {
     }
     private void showHome(){
         init("SISTEMA • PORTAL DO CAÇADOR","SOLO LEVELING","Seu despertar começa aqui. Evolua no seu ritmo.");
+        LinearLayout cover=card();
+        int coverId=getResources().getIdentifier("sung_jin_woo_cover","drawable",getPackageName());
+        if(coverId!=0){
+            ImageView artwork=new ImageView(this);
+            artwork.setImageResource(coverId);
+            artwork.setScaleType(ImageView.ScaleType.CENTER_CROP);
+            artwork.setBackground(bg(0xFF080D1D,0xFF7655D9,14));
+            artwork.setClipToOutline(true);
+            LinearLayout.LayoutParams artParams=new LinearLayout.LayoutParams(-1,dp(172));
+            artParams.bottomMargin=dp(12);
+            cover.addView(artwork,artParams);
+        }
+        line(cover,"BEM-VINDO AO SISTEMA, GUILHERME!",17,Color.WHITE,true);
+        line(cover,"Caçador: Guilherme Messias Castro dos Santos",12,GOLD,true);
+        line(cover,"Sua jornada começa agora.",12,MUTED,false);
         LinearLayout hero=card();line(hero,"CAÇADOR • PATENTE "+rank(),12,GOLD,true);line(hero,"NÍVEL "+level,28,Color.WHITE,true);
         line(hero,"EXPERIÊNCIA  "+xp+" / 100 XP",12,MUTED,false);
         ProgressBar xpbar=new ProgressBar(this,null,android.R.attr.progressBarStyleHorizontal);xpbar.setMax(100);xpbar.setProgress(xp);xpbar.setProgressTintList(android.content.res.ColorStateList.valueOf(BLUE));hero.addView(xpbar,new LinearLayout.LayoutParams(-1,dp(8)));
