@@ -39,6 +39,19 @@ public class MainActivity extends Activity implements android.hardware.SensorEve
     private final ArrayList<String> inventory=new ArrayList<>();
     private final Set<String> shadows=new HashSet<>(), defeatedAllies=new HashSet<>(), defeatedMonarchs=new HashSet<>();
     private int dp(float n){return (int)(n*getResources().getDisplayMetrics().density+.5f);}
+    // Carrega a capa local do APK, sem depender de internet.
+    private android.graphics.Bitmap loadCoverBitmap(){
+        try(InputStream in=getAssets().open("sung_jin_woo_cover.b64");
+            java.io.ByteArrayOutputStream out=new java.io.ByteArrayOutputStream()){
+            byte[] buffer=new byte[4096];int count;
+            while((count=in.read(buffer))!=-1)out.write(buffer,0,count);
+            String encoded=new String(out.toByteArray(),java.nio.charset.StandardCharsets.US_ASCII).replaceAll("\\s","");
+            byte[] imageBytes=Base64.decode(encoded,Base64.DEFAULT);
+            android.graphics.BitmapFactory.Options options=new android.graphics.BitmapFactory.Options();
+            options.inPreferredConfig=android.graphics.Bitmap.Config.ARGB_8888;
+            return BitmapFactory.decodeByteArray(imageBytes,0,imageBytes.length,options);
+        }catch(Exception error){android.util.Log.e("SoloLeveling","Falha ao carregar a capa local",error);return null;}
+    }
     @Override public void onCreate(Bundle b){
         super.onCreate(b);
         getWindow().addFlags(android.view.WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
@@ -96,26 +109,14 @@ public class MainActivity extends Activity implements android.hardware.SensorEve
         artParams.bottomMargin=dp(12);
         root.addView(art,artParams);
 
-        boolean imageLoaded=false;
-        try {
-            InputStream in=getAssets().open("sung_jin_woo_cover.b64");
-            ByteArrayOutputStream out=new ByteArrayOutputStream();
-            byte[] buffer=new byte[4096]; int count;
-            while((count=in.read(buffer))!=-1)out.write(buffer,0,count);
-            in.close();
-            byte[] imageBytes=Base64.decode(out.toByteArray(),Base64.DEFAULT);
-            android.graphics.Bitmap bitmap=BitmapFactory.decodeByteArray(imageBytes,0,imageBytes.length);
-            if(bitmap!=null){art.setImageBitmap(bitmap);imageLoaded=true;}
-        } catch(Exception ignored) {}
-        if(!imageLoaded){
-            try {
-                art.setImageResource(R.drawable.sung_jin_woo_cover);
-                imageLoaded=art.getDrawable()!=null;
-            } catch(RuntimeException ignored) {}
-        }
-        if(!imageLoaded){
+        android.graphics.Bitmap coverBitmap=loadCoverBitmap();
+        if(coverBitmap!=null){
+            art.setImageBitmap(coverBitmap);
+            art.setVisibility(View.VISIBLE);
+        }else{
             art.setImageDrawable(null);
-            TextView fallback=label("影",72,0xFFBFA5FF,true);
+            art.setBackground(bg(0xFF100A28,0xFF865BFF,18));
+            TextView fallback=label("SISTEMA\\nARTE INDISPONÍVEL",22,0xFFBFA5FF,true);
             fallback.setGravity(Gravity.CENTER);
             fallback.setBackground(bg(0xFF100A28,0xFF865BFF,18));
             root.removeView(art);
@@ -190,15 +191,19 @@ public class MainActivity extends Activity implements android.hardware.SensorEve
         init("SISTEMA • PORTAL DO CAÇADOR","SOLO LEVELING","Seu despertar começa aqui. Evolua no seu ritmo.");
         LinearLayout cover=card();
         ImageView artwork=new ImageView(this);
-        try {
-            artwork.setImageResource(R.drawable.sung_jin_woo_cover);
+        android.graphics.Bitmap homeCover=loadCoverBitmap();
+        if(homeCover!=null){
+            artwork.setImageBitmap(homeCover);
             artwork.setScaleType(ImageView.ScaleType.CENTER_CROP);
             artwork.setBackground(bg(0xFF080D1D,0xFF7655D9,14));
             artwork.setClipToOutline(true);
+            artwork.setContentDescription("Sung Jin-Woo • Monarca das Sombras");
             LinearLayout.LayoutParams artParams=new LinearLayout.LayoutParams(-1,dp(172));
             artParams.bottomMargin=dp(12);
             cover.addView(artwork,artParams);
-        } catch(RuntimeException ignored) {}
+        }else{
+            line(cover,"SISTEMA • CAPA INDISPONÍVEL",12,PURPLE,true);
+        }
         line(cover,"BEM-VINDO AO SISTEMA, GUILHERME!",17,Color.WHITE,true);
         line(cover,"Caçador: Guilherme Messias Castro dos Santos",12,GOLD,true);
         line(cover,"Sua jornada começa agora.",12,MUTED,false);
