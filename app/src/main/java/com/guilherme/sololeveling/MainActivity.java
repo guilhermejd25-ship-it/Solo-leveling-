@@ -182,7 +182,7 @@ public class MainActivity extends Activity implements android.hardware.SensorEve
             LinearLayout mission=card();
             line(mission,"MISSÃO 0"+(i+1)+" • "+(i==2?"RESISTÊNCIA":"FORÇA"),11,BLUE,true);
             line(mission,taskNames[i],20,Color.WHITE,true);
-            String progress=i==0?prefs.getInt("camera_reps_pushup_"+today(),0)+" / 50 repetições":i==1?prefs.getInt("camera_reps_situp_"+today(),0)+" / 100 repetições":(done[2]?"1,00 / 1,00 km":"Caminhada de 1 km");
+            String progress=i==0?prefs.getInt("camera_reps_pushup_"+missionCycle(),0)+" / 50 repetições":i==1?prefs.getInt("camera_reps_situp_"+missionCycle(),0)+" / 100 repetições":(done[2]?"1,00 / 1,00 km":"Caminhada de 1 km");
             line(mission,progress,12,MUTED,false);
             line(mission,done[i]?"✦ CONCLUÍDA NESTE CICLO":"◇ DISPONÍVEL",12,done[i]?GOLD:BLUE,true);
             action(mission,done[i]?"VER MISSÃO":"INICIAR MISSÃO  →",()->startActivityForResult(new Intent(this,MissionDetailActivity.class).putExtra("mission_index",task),910+task));
