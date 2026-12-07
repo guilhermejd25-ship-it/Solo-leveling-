@@ -91,6 +91,7 @@ public class MainActivity extends Activity implements android.hardware.SensorEve
             title.setGravity(Gravity.CENTER);
             root.addView(title,new LinearLayout.LayoutParams(-1,0,1.0f));
         }
+        TextView edition=label("ULTIMATE • SHADOW MONARCH",12,0xFFBFA5FF,true);edition.setGravity(Gravity.CENTER);edition.setPadding(0,dp(4),0,dp(5));root.addView(edition,new LinearLayout.LayoutParams(-1,-2));
         TextView creator=label("Criado por Guilherme Messias Castro dos Santos",14,Color.WHITE,true);
         creator.setGravity(Gravity.CENTER);
         creator.setPadding(dp(4),dp(8),dp(4),dp(18));
