@@ -40,7 +40,46 @@ public class MainActivity extends Activity {
         shadows.addAll(prefs.getStringSet("shadow_army",new HashSet<>()));
         defeatedAllies.addAll(prefs.getStringSet("defeated_allies",new HashSet<>()));
         defeatedMonarchs.addAll(prefs.getStringSet("defeated_monarchs",new HashSet<>()));
-        showHome(); maybeSecretMission(today); configureDailyAlarm(false);
+        showSplash(); maybeSecretMission(today); configureDailyAlarm(false);
+    }
+    private void showSplash(){
+        getWindow().setStatusBarColor(0xFF05030D);
+        getWindow().setNavigationBarColor(0xFF05030D);
+        LinearLayout root=new LinearLayout(this);
+        root.setOrientation(LinearLayout.VERTICAL);
+        root.setGravity(Gravity.CENTER);
+        root.setPadding(dp(22),dp(24),dp(22),dp(24));
+        root.setBackground(new GradientDrawable(GradientDrawable.Orientation.TOP_BOTTOM,
+            new int[]{0xFF080416,0xFF170B36,0xFF05030D}));
+        int imageId=getResources().getIdentifier("sung_jin_woo_cover","drawable",getPackageName());
+        if(imageId!=0){
+            ImageView art=new ImageView(this);
+            art.setImageResource(imageId);
+            art.setScaleType(ImageView.ScaleType.CENTER_CROP);
+            art.setBackground(bg(0xFF09051B,0xFF865BFF,18));
+            art.setClipToOutline(true);
+            LinearLayout.LayoutParams artParams=new LinearLayout.LayoutParams(-1,0,1.0f);
+            artParams.bottomMargin=dp(22);
+            root.addView(art,artParams);
+        } else {
+            TextView title=label("SOLO LEVELING",34,0xFFBFA5FF,true);
+            title.setGravity(Gravity.CENTER);
+            root.addView(title,new LinearLayout.LayoutParams(-1,0,1.0f));
+        }
+        TextView creator=label("GUILHERME MESSIAS CASTRO DOS SANTOS",14,Color.WHITE,true);
+        creator.setGravity(Gravity.CENTER);
+        creator.setPadding(dp(4),dp(8),dp(4),dp(18));
+        root.addView(creator,new LinearLayout.LayoutParams(-1,-2));
+        Button start=new Button(this);
+        start.setText("INICIAR");
+        start.setTextColor(Color.WHITE);
+        start.setTextSize(18);
+        start.setTypeface(Typeface.DEFAULT,Typeface.BOLD);
+        start.setAllCaps(false);
+        start.setBackground(bg(0xFF5526A8,0xFFB58BFF,16));
+        root.addView(start,new LinearLayout.LayoutParams(-1,dp(58)));
+        start.setOnClickListener(v->{getWindow().setStatusBarColor(BG);getWindow().setNavigationBarColor(BG);showHome();});
+        setContentView(root);
     }
     private String today(){return new SimpleDateFormat("yyyyMMdd",Locale.US).format(new Date());}
     private GradientDrawable bg(int color,int stroke,int radius){GradientDrawable d=new GradientDrawable();d.setColor(color);d.setCornerRadius(dp(radius));if(stroke!=0)d.setStroke(dp(1),stroke);return d;}
