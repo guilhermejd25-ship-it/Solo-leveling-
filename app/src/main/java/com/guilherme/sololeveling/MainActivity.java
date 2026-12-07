@@ -27,6 +27,8 @@ public class MainActivity extends Activity {
     private final Random random=new Random();
     private SharedPreferences prefs;
     private LinearLayout page;
+    private final Handler cycleHandler=new Handler(Looper.getMainLooper());
+    private final Runnable cycleCheck=new Runnable(){@Override public void run(){if(prefs!=null){if(refreshMissionCycle()&&page!=null)showHome();cycleHandler.postDelayed(this,15000);}}};
     private int level,xp,coins,castleFloor;
     private final boolean[] done=new boolean[3];
     private final ArrayList<String> inventory=new ArrayList<>();
@@ -36,15 +38,14 @@ public class MainActivity extends Activity {
         super.onCreate(b);
         getWindow().setStatusBarColor(BG); getWindow().setNavigationBarColor(BG);
         prefs=getSharedPreferences("hunter_system",MODE_PRIVATE);
-        String today=today();
-        if(!today.equals(prefs.getString("date",""))){prefs.edit().putString("date",today).putBoolean("task0",false).putBoolean("task1",false).putBoolean("task2",false).apply();}
+        refreshMissionCycle();
         level=prefs.getInt("level",1);xp=prefs.getInt("xp",0);coins=prefs.getInt("coins",0);castleFloor=prefs.getInt("castle_floor",1);
         for(int i=0;i<3;i++)done[i]=prefs.getBoolean("task"+i,false);
         inventory.addAll(prefs.getStringSet("inventory",new HashSet<>()));
         shadows.addAll(prefs.getStringSet("shadow_army",new HashSet<>()));
         defeatedAllies.addAll(prefs.getStringSet("defeated_allies",new HashSet<>()));
         defeatedMonarchs.addAll(prefs.getStringSet("defeated_monarchs",new HashSet<>()));
-        showSplash(); maybeSecretMission(today); configureDailyAlarm(false);
+        showSplash(); maybeSecretMission(today()); configureDailyAlarm(false);
     }
     private void showSplash(){
         getWindow().setStatusBarColor(0xFF05030D);
@@ -100,6 +101,9 @@ public class MainActivity extends Activity {
         setContentView(root);
     }
     private String today(){return new SimpleDateFormat("yyyyMMdd",Locale.US).format(new Date());}
+    // O ciclo das missões muda às 11:00 no horário local do aparelho.
+    private String missionCycle(){Calendar c=Calendar.getInstance();if(c.get(Calendar.HOUR_OF_DAY)<11)c.add(Calendar.DAY_OF_YEAR,-1);return new SimpleDateFormat("yyyyMMdd",Locale.US).format(c.getTime());}
+    private boolean refreshMissionCycle(){String cycle=missionCycle();if(!cycle.equals(prefs.getString("date",""))){prefs.edit().putString("date",cycle).putBoolean("task0",false).putBoolean("task1",false).putBoolean("task2",false).apply();for(int i=0;i<3;i++)done[i]=false;return true;}return false;}
     private GradientDrawable bg(int color,int stroke,int radius){GradientDrawable d=new GradientDrawable();d.setColor(color);d.setCornerRadius(dp(radius));if(stroke!=0)d.setStroke(dp(1),stroke);return d;}
     private TextView label(String s,int size,int color,boolean bold){TextView t=new TextView(this);t.setText(s);t.setTextSize(size);t.setTextColor(color);if(bold)t.setTypeface(Typeface.DEFAULT,Typeface.BOLD);return t;}
     private void init(String eyebrow,String title,String subtitle){
@@ -156,6 +160,8 @@ public class MainActivity extends Activity {
         section("MISSÕES DIÁRIAS");
         LinearLayout tasks=card();int completed=0;for(boolean v:done)if(v)completed++;
         line(tasks,"PROGRESSO  "+completed+" / 3",16,Color.WHITE,true);
+        if(completed==3)line(tasks,"MISSÕES CONCLUÍDAS • NOVAS MISSÕES LIBERAM ÀS 11:00",12,GOLD,true);
+        else line(tasks,"NOVO CICLO DE MISSÕES TODOS OS DIAS ÀS 11:00",11,MUTED,false);
         for(int i=0;i<3;i++){
             final int task=i;CheckBox cb=new CheckBox(this);cb.setText(taskNames[i]);cb.setTextColor(Color.WHITE);cb.setTextSize(14);cb.setChecked(done[i]);cb.setEnabled(!done[i]);tasks.addView(cb);
             TextView hint=label(i==0?"Adapte as séries ao seu nível e faça pausas.":i==1?"Movimentos confortáveis, sem forçar.":"Caminhada também pode ser uma adaptação.",11,MUTED,false);hint.setPadding(dp(34),0,0,dp(4));tasks.addView(hint);
@@ -217,5 +223,6 @@ public class MainActivity extends Activity {
         AlarmManager am=(AlarmManager)getSystemService(ALARM_SERVICE);if(Build.VERSION.SDK_INT>=31&&!am.canScheduleExactAlarms()){if(showToast)new AlertDialog.Builder(this).setTitle("PERMISSÃO DO DESPERTADOR").setMessage("Permita alarmes exatos nas configurações do Android para ativar o lembrete das 11:00.").setNegativeButton("DEPOIS",null).setPositiveButton("ABRIR CONFIGURAÇÕES",(d,w)->startActivity(new Intent(android.provider.Settings.ACTION_REQUEST_SCHEDULE_EXACT_ALARM))).show();return;}
         AlarmReceiver.scheduleNext(this);if(showToast)Toast.makeText(this,"Lembrete diário das 11:00 ativado!",Toast.LENGTH_LONG).show();
     }
-    @Override protected void onResume(){super.onResume();if(prefs!=null){AlarmManager am=(AlarmManager)getSystemService(ALARM_SERVICE);if(Build.VERSION.SDK_INT<31||am.canScheduleExactAlarms())AlarmReceiver.scheduleNext(this);}}
+    @Override protected void onResume(){super.onResume();if(prefs!=null){if(refreshMissionCycle()&&page!=null)showHome();cycleHandler.removeCallbacks(cycleCheck);cycleHandler.postDelayed(cycleCheck,1000);AlarmManager am=(AlarmManager)getSystemService(ALARM_SERVICE);if(Build.VERSION.SDK_INT<31||am.canScheduleExactAlarms())AlarmReceiver.scheduleNext(this);}}
+    @Override protected void onPause(){super.onPause();cycleHandler.removeCallbacks(cycleCheck);}
 }
