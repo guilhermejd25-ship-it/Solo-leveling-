@@ -135,10 +135,19 @@ public class MainActivity extends Activity implements android.hardware.SensorEve
     }
     private String rank(){if(level>=100&&defeatedMonarchs.size()==8)return "MONARCA DAS SOMBRAS";if(level>=30)return "S";if(level>=20)return "A";if(level>=12)return "B";if(level>=7)return "C";if(level>=3)return "D";return "E";}
     private void addXp(int amount){
-        xp+=amount;while(xp>=100){xp-=100;level++;new AlertDialog.Builder(this).setTitle("LEVEL UP!").setMessage("Você alcançou o nível "+level+".").setPositiveButton("CONTINUAR",null).show();}save();
+        xp+=amount;
+        int levelsGained=xp/100;
+        xp%=100;
+        if(levelsGained>0){
+            level+=levelsGained;
+            new AlertDialog.Builder(this).setTitle("LEVEL UP! • +"+levelsGained+" NÍVEIS")
+                .setMessage("Você avançou "+levelsGained+" nível(is) e agora está no nível "+level+".")
+                .setPositiveButton("CONTINUAR",null).show();
+        }
+        save();
     }
     private void reward(String source,int base){
-        int gained=base+random.nextInt(16),coinsWon=10+random.nextInt(21);addXp(gained);coins+=coinsWon;
+        int gained=base,coinsWon=10+random.nextInt(21);addXp(gained);coins+=coinsWon;
         String item=loot[random.nextInt(loot.length)];if(item.equals("Moedas do Sistema"))coins+=20;else inventory.add(item);save();
         new AlertDialog.Builder(this).setTitle("RECOMPENSA DO SISTEMA").setMessage(source+"\n\n+"+gained+" XP\n+"+coinsWon+" moedas\n"+(item.equals("Moedas do Sistema")?"Bônus: +20 moedas": "Item: "+item)).setPositiveButton("COLETAR",null).show();
     }
@@ -238,26 +247,26 @@ public class MainActivity extends Activity implements android.hardware.SensorEve
             else message("PERMISSÃO NECESSÁRIA","Permita o acesso à atividade física para o celular contar seus passos.");
         }
     }
-    private void completeTask(int i){if(done[i])return;done[i]=true;save();reward("MISSÃO CONCLUÍDA: "+taskNames[i],25);showHome();}
+    private void completeTask(int i){if(done[i])return;done[i]=true;save();reward("MISSÃO CONCLUÍDA: "+taskNames[i],100);showHome();}
     private void openCamera(int task){Intent i=new Intent(this,ExerciseCameraActivity.class);i.putExtra("exercise_type",task==0?"pushup":"situp");i.putExtra("exercise_goal",task==0?50:100);startActivityForResult(i,700+task);}
     @Override protected void onActivityResult(int request,int result,Intent data){super.onActivityResult(request,result,data);if(result!=RESULT_OK||data==null)return;int task=request-700;if(task<0||task>1)return;int reps=data.getIntExtra("repetitions",0);new AlertDialog.Builder(this).setTitle("CONTAGEM REGISTRADA").setMessage(reps+" repetições detectadas.").setPositiveButton("OK",(d,w)->{if(reps>=(task==0?50:100))completeTask(task);else showHome();}).show();}
     private void showDungeons(){
         String[] names={"Dungeon Rank E","Dungeon Rank D","Dungeon Rank C","Dungeon Rank B","Dungeon Rank A","Dungeon Rank S"};
         String[] bosses={"Guerreiro Goblin","Cavaleiro de Pedra","Aranha Gigante","Guardião das Chamas","Comandante das Sombras","General do Portal"};
-        int[] req={1,3,7,12,20,30};String[] choices=new String[6];for(int i=0;i<6;i++)choices[i]=names[i]+" • "+(level>=req[i]?"DISPONÍVEL":"NÍVEL "+req[i]);
-        new AlertDialog.Builder(this).setTitle("PORTAIS DETECTADOS").setItems(choices,(d,n)->{if(level<req[n]){message("PORTAL BLOQUEADO","Alcance o nível "+req[n]+" para desbloquear este portal.");return;}new AlertDialog.Builder(this).setTitle(names[n]).setMessage("Chefe detectado: "+bosses[n]+"\nDeseja entrar nesta dungeon de fantasia?").setNegativeButton("VOLTAR",null).setPositiveButton("ENTRAR",(a,b)->reward("DUNGEON CONCLUÍDA: "+names[n],35+n*15)).show();}).setNegativeButton("FECHAR",null).show();
+        int[] req={1,3,7,12,20,30};int[] xpRewards={150,200,250,325,400,600};String[] choices=new String[6];for(int i=0;i<6;i++)choices[i]=names[i]+" • "+(level>=req[i]?"DISPONÍVEL":"NÍVEL "+req[i]);
+        new AlertDialog.Builder(this).setTitle("PORTAIS DETECTADOS").setItems(choices,(d,n)->{if(level<req[n]){message("PORTAL BLOQUEADO","Alcance o nível "+req[n]+" para desbloquear este portal.");return;}new AlertDialog.Builder(this).setTitle(names[n]).setMessage("Chefe detectado: "+bosses[n]+"\nDeseja entrar nesta dungeon de fantasia?").setNegativeButton("VOLTAR",null).setPositiveButton("ENTRAR",(a,b)->reward("DUNGEON CONCLUÍDA: "+names[n],xpRewards[n])).show();}).setNegativeButton("FECHAR",null).show();
     }
     private void showSpecialBosses(){String[] names={"Baruka • nível 5","Igris • nível 10"};new AlertDialog.Builder(this).setTitle("CHEFES ESPECIAIS").setItems(names,(d,n)->{String boss=n==0?"Baruka":"Igris";int req=n==0?5:10;if(level<req){message("AINDA NÃO","Alcance o nível "+req+" para encontrar "+boss+".");return;}if(shadows.contains(boss)){message(boss,"Esse chefe já faz parte do seu exército.");return;}fightSpecial(boss);}).setNegativeButton("FECHAR",null).show();}
     private String[] allies(String boss){return boss.equals("Baruka")?barukaAllies:igrisAllies;}
     private void fightSpecial(String boss){
         String next=null;for(String ally:allies(boss))if(!defeatedAllies.contains(boss+":"+ally)){next=ally;break;}
-        if(next!=null){final String enemy=next;new AlertDialog.Builder(this).setTitle("TROPA DE "+boss.toUpperCase(Locale.ROOT)).setMessage("Antes do chefe, derrote os três aliados.\n\nPróximo inimigo: "+enemy+"\nAo vencer, ele será recrutado como sombra.").setNegativeButton("RECUAR",null).setPositiveButton("ENFRENTAR",(d,w)->{defeatedAllies.add(boss+":"+enemy);shadows.add(enemy);save();reward("SOMBRA RECRUTADA: "+enemy,20);fightSpecial(boss);}).show();}
-        else new AlertDialog.Builder(this).setTitle("CHEFE: "+boss.toUpperCase(Locale.ROOT)).setMessage("Todos os aliados foram vencidos. Deseja enfrentar "+boss+"?").setNegativeButton("DEPOIS",null).setPositiveButton("ARISE!",(d,w)->{shadows.add(boss);save();reward(boss+" FOI RECRUTADO PARA O EXÉRCITO DAS SOMBRAS",60);}).show();
+        if(next!=null){final String enemy=next;new AlertDialog.Builder(this).setTitle("TROPA DE "+boss.toUpperCase(Locale.ROOT)).setMessage("Antes do chefe, derrote os três aliados.\n\nPróximo inimigo: "+enemy+"\nAo vencer, ele será recrutado como sombra.").setNegativeButton("RECUAR",null).setPositiveButton("ENFRENTAR",(d,w)->{defeatedAllies.add(boss+":"+enemy);shadows.add(enemy);save();reward("ALIADO DERROTADO: "+enemy,100);fightSpecial(boss);}).show();}
+        else new AlertDialog.Builder(this).setTitle("CHEFE: "+boss.toUpperCase(Locale.ROOT)).setMessage("Todos os aliados foram vencidos. Deseja enfrentar "+boss+"?").setNegativeButton("DEPOIS",null).setPositiveButton("ARISE!",(d,w)->{shadows.add(boss);save();reward(boss+" FOI RECRUTADO PARA O EXÉRCITO DAS SOMBRAS",800);}).show();
     }
     private void showArmy(){String s=shadows.isEmpty()?"Seu exército ainda está vazio. Derrote os aliados de Baruka e Igris e depois recrute os chefes.":String.join("\n",shadows);message("EXÉRCITO DAS SOMBRAS • "+shadows.size(),s);}
     private void showMonarchs(){
         String[] rows=new String[8];for(int i=0;i<8;i++)rows[i]=monarchs[i]+" • "+monarchTitles[i]+" • Nv. "+monarchLevels[i]+" • "+(defeatedMonarchs.contains(monarchs[i])?"DERROTADO":level>=monarchLevels[i]?"DISPONÍVEL":"BLOQUEADO");
-        new AlertDialog.Builder(this).setTitle("CAMPANHA DOS MONARCAS").setItems(rows,(d,n)->{if(defeatedMonarchs.contains(monarchs[n])){message(monarchs[n],"Este Monarca já foi derrotado.");return;}if(level<monarchLevels[n]){message("NÍVEL INSUFICIENTE","Alcance o nível "+monarchLevels[n]+" para enfrentar "+monarchs[n]+".");return;}new AlertDialog.Builder(this).setTitle(monarchs[n].toUpperCase(Locale.ROOT)).setMessage(monarchTitles[n]+"\n\nDeseja iniciar a batalha de fantasia?").setNegativeButton("VOLTAR",null).setPositiveButton("ENFRENTAR",(a,b)->{defeatedMonarchs.add(monarchs[n]);save();reward("MONARCA DERROTADO: "+monarchs[n],100);if(defeatedMonarchs.size()==8)message("CAMPANHA CONCLUÍDA","Todos os oito Monarcas foram derrotados. Alcance o nível 100 para desbloquear a patente secreta MONARCA DAS SOMBRAS.");}).show();}).setNegativeButton("FECHAR",null).show();
+        new AlertDialog.Builder(this).setTitle("CAMPANHA DOS MONARCAS").setItems(rows,(d,n)->{if(defeatedMonarchs.contains(monarchs[n])){message(monarchs[n],"Este Monarca já foi derrotado.");return;}if(level<monarchLevels[n]){message("NÍVEL INSUFICIENTE","Alcance o nível "+monarchLevels[n]+" para enfrentar "+monarchs[n]+".");return;}new AlertDialog.Builder(this).setTitle(monarchs[n].toUpperCase(Locale.ROOT)).setMessage(monarchTitles[n]+"\n\nDeseja iniciar a batalha de fantasia?").setNegativeButton("VOLTAR",null).setPositiveButton("ENFRENTAR",(a,b)->{defeatedMonarchs.add(monarchs[n]);save();reward("MONARCA DERROTADO: "+monarchs[n],1500);if(defeatedMonarchs.size()==8)message("CAMPANHA CONCLUÍDA","Todos os oito Monarcas foram derrotados. Alcance o nível 100 para desbloquear a patente secreta MONARCA DAS SOMBRAS.");}).show();}).setNegativeButton("FECHAR",null).show();
     }
     private void showCastle(){
         if(level<15){message("CASTELO BLOQUEADO","Alcance o nível 15 para acessar o Castelo Infernal.");return;}
