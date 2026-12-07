@@ -42,6 +42,9 @@ public class ExerciseCameraActivity extends ComponentActivity {
     private boolean reachedDown = false;
     private boolean processing = false;
     private long lastCountAt = 0;
+    private int downFrames = 0;
+    private int upFrames = 0;
+    private double smoothedAngle = -1;
 
     @Override protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
@@ -131,14 +134,18 @@ public class ExerciseCameraActivity extends ComponentActivity {
             runOnUiThread(() -> instructionText.setText("Corpo não detectado. Afaste um pouco o celular e fique de lado."));
             return;
         }
+        // Ignore landmarks with low confidence to prevent random pose jumps.
+        if (shoulder.getInFrameLikelihood()<0.70f || hip.getInFrameLikelihood()<0.70f ||
+            knee.getInFrameLikelihood()<0.70f) return;
         double angle;
         if(exerciseType.equals("pushup")) {
-            if(elbow==null||wrist==null) return;
+            if(elbow==null||wrist==null || elbow.getInFrameLikelihood()<0.70f ||
+                wrist.getInFrameLikelihood()<0.70f) return;
             angle=angle(shoulder,elbow,wrist);
-            updateRep(angle,95,155);
+            updateRep(angle,85,160);
         } else {
             angle=angle(shoulder,hip,knee);
-            updateRep(angle,145,100);
+            updateRep(angle,155,95);
         }
     }
 
@@ -153,17 +160,41 @@ public class ExerciseCameraActivity extends ComponentActivity {
 
     private void updateRep(double angle,double bentThreshold,double straightThreshold) {
         long now=System.currentTimeMillis();
-        if(now-lastCountAt<500) return;
-        if(exerciseType.equals("pushup")) {
-            if(angle<bentThreshold) reachedDown=true;
-            else if(angle>straightThreshold && reachedDown) { repetitions++; reachedDown=false; lastCountAt=now; }
+        // Smooth frame-to-frame pose jitter and require a stable position over several frames.
+        if (smoothedAngle < 0) smoothedAngle = angle;
+        smoothedAngle = smoothedAngle * 0.72 + angle * 0.28;
+        if (now-lastCountAt<1200) return;
+
+        boolean bent = exerciseType.equals("pushup")
+            ? smoothedAngle < bentThreshold
+            : smoothedAngle > bentThreshold;
+        boolean straight = exerciseType.equals("pushup")
+            ? smoothedAngle > straightThreshold
+            : smoothedAngle < straightThreshold;
+
+        if (bent) {
+            downFrames++;
+            upFrames=0;
+            if (downFrames>=4) reachedDown=true;
+        } else if (straight) {
+            upFrames++;
+            downFrames=0;
+            if (upFrames>=4 && reachedDown) {
+                repetitions++;
+                reachedDown=false;
+                lastCountAt=now;
+                upFrames=0;
+            }
         } else {
-            if(angle>bentThreshold) reachedDown=true;
-            else if(angle<straightThreshold && reachedDown) { repetitions++; reachedDown=false; lastCountAt=now; }
+            downFrames=0;
+            upFrames=0;
         }
+
         runOnUiThread(() -> {
             countText.setText(repetitions+" / "+goal);
-            instructionText.setText(reachedDown ? "Movimento detectado! Volte à posição inicial." : "Aguardando movimento. Faça cada repetição com calma.");
+            instructionText.setText(reachedDown
+                ? "Posição reconhecida. Volte devagar à posição inicial."
+                : "Aguardando uma repetição completa. Mantenha o corpo visível.");
             if(repetitions>=goal) instructionText.setText("META ATINGIDA! Você pode finalizar.");
         });
     }
