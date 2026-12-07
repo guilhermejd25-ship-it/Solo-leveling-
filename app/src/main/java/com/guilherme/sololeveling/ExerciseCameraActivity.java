@@ -195,24 +195,20 @@ public class ExerciseCameraActivity extends ComponentActivity {
         long now=System.currentTimeMillis();
         // Smooth frame-to-frame pose jitter and require a stable position over several frames.
         if (smoothedAngle < 0) smoothedAngle = angle;
-        smoothedAngle = smoothedAngle * 0.72 + angle * 0.28;
-        if (now-lastCountAt<1200) return;
+        smoothedAngle = smoothedAngle * 0.55 + angle * 0.45;
+        if (now-lastCountAt<800) return;
 
-        boolean bent = exerciseType.equals("pushup")
-            ? smoothedAngle < bentThreshold
-            : smoothedAngle > bentThreshold;
-        boolean straight = exerciseType.equals("pushup")
-            ? smoothedAngle > straightThreshold
-            : smoothedAngle < straightThreshold;
+        boolean bent = smoothedAngle < bentThreshold;
+        boolean straight = smoothedAngle > straightThreshold;
 
         if (bent) {
             downFrames++;
             upFrames=0;
-            if (downFrames>=4) reachedDown=true;
+            if (downFrames>=3) reachedDown=true;
         } else if (straight) {
             upFrames++;
             downFrames=0;
-            if (upFrames>=4 && reachedDown) {
+            if (upFrames>=3 && reachedDown) {
                 repetitions++;
                 reachedDown=false;
                 lastCountAt=now;
