@@ -17,7 +17,7 @@ import java.util.*;
 
 public class MainActivity extends Activity implements android.hardware.SensorEventListener {
     private static final int BG=0xFF070B16, PANEL=0xFF111B30, BLUE=0xFF65A8FF, PURPLE=0xFF9A75FF, GOLD=0xFFFFD477, MUTED=0xFFAFBDD5;
-    private final String[] taskNames={"MOVIMENTO NO SEU RITMO","MOBILIDADE E RECUPERAÇÃO","CAMINHADA TRANQUILA"};
+    private final String[] taskNames={"50 FLEXÕES","100 ABDOMINAIS","CORRER 1 KM"};
     private final String[] loot={"Poção de Energia","Pedra de Evolução","Anel do Caçador","Fragmento Sombrio","Moedas do Sistema"};
     private final String[] barukaAllies={"Batedor de Gelo","Arqueiro Élfico","Guerreiro Élfico"};
     private final String[] igrisAllies={"Escudeiro Vermelho","Cavaleiro da Guarda","Comandante da Tropa"};
@@ -172,12 +172,22 @@ public class MainActivity extends Activity implements android.hardware.SensorEve
         line(hero,"EXPERIÊNCIA  "+xp+" / "+xpRequired()+" XP",12,MUTED,false);
         ProgressBar xpbar=new ProgressBar(this,null,android.R.attr.progressBarStyleHorizontal);xpbar.setMax(xpRequired());xpbar.setProgress(xp);xpbar.setProgressTintList(android.content.res.ColorStateList.valueOf(BLUE));hero.addView(xpbar,new LinearLayout.LayoutParams(-1,dp(8)));
         line(hero,"◈  "+coins+" MOEDAS",14,GOLD,true);
-        section("CENTRAL DE MISSÕES");
+        section("MISSÕES DIÁRIAS • DESAFIOS DO CAÇADOR");
         LinearLayout missionPanel=card();int completed=0;for(boolean v:done)if(v)completed++;
-        line(missionPanel,"PROGRESSO DIÁRIO  •  "+completed+" / 3",16,Color.WHITE,true);
+        line(missionPanel,"PROGRESSO DO DIA  •  "+completed+" / 3",16,Color.WHITE,true);
         ProgressBar missionBar=new ProgressBar(this,null,android.R.attr.progressBarStyleHorizontal);missionBar.setMax(3);missionBar.setProgress(completed);missionBar.setProgressTintList(android.content.res.ColorStateList.valueOf(PURPLE));missionPanel.addView(missionBar,new LinearLayout.LayoutParams(-1,dp(8)));
-        line(missionPanel,"Cada missão tem sua própria tela, instruções e registro. Novo ciclo às 11:00.",12,MUTED,false);
-        action(missionPanel,"ABRIR CENTRAL DE MISSÕES  →",()->startActivityForResult(new Intent(this,MissionCenterActivity.class),800));
+        line(missionPanel,"Toque em uma missão para abrir seu painel, acompanhar o progresso e registrar a atividade.",12,MUTED,false);
+        for(int i=0;i<3;i++){
+            final int task=i;
+            LinearLayout mission=card();
+            line(mission,"MISSÃO 0"+(i+1)+" • "+(i==2?"RESISTÊNCIA":"FORÇA"),11,BLUE,true);
+            line(mission,taskNames[i],20,Color.WHITE,true);
+            String progress=i==0?prefs.getInt("camera_reps_pushup_"+today(),0)+" / 50 repetições":i==1?prefs.getInt("camera_reps_situp_"+today(),0)+" / 100 repetições":(done[2]?"1,00 / 1,00 km":"Caminhada de 1 km");
+            line(mission,progress,12,MUTED,false);
+            line(mission,done[i]?"✦ CONCLUÍDA NESTE CICLO":"◇ DISPONÍVEL",12,done[i]?GOLD:BLUE,true);
+            action(mission,done[i]?"VER MISSÃO":"INICIAR MISSÃO  →",()->startActivityForResult(new Intent(this,MissionDetailActivity.class).putExtra("mission_index",task),910+task));
+        }
+        action(missionPanel,"ABRIR CENTRAL COMPLETA DE MISSÕES  →",()->startActivityForResult(new Intent(this,MissionCenterActivity.class),800));
         section("MUNDO DO CAÇADOR");
         LinearLayout adventure=card();line(adventure,"EXPLORAÇÃO E COMBATE",13,GOLD,true);
         action(adventure,"PORTAIS E DUNGEONS",()->showDungeons());
@@ -248,10 +258,11 @@ public class MainActivity extends Activity implements android.hardware.SensorEve
     private void openCamera(int task){Intent i=new Intent(this,ExerciseCameraActivity.class);i.putExtra("exercise_type",task==0?"pushup":"situp");i.putExtra("exercise_goal",task==0?50:100);startActivityForResult(i,700+task);}
     @Override protected void onActivityResult(int request,int result,Intent data){
         super.onActivityResult(request,result,data);
-        if(request==800){
+        if(request==800||(request>=910&&request<=912)){
             if(result!=RESULT_OK||data==null){showHome();return;}
             String action=data.getStringExtra("mission_action");int task=data.getIntExtra("task_index",-1);
             if("walk".equals(action)){openWalkTracker();return;}
+            if("camera".equals(action)&&task>=0&&task<2){openCamera(task);return;}
             if("complete".equals(action)&&task>=0&&task<3){completeTask(task);return;}
             showHome();return;
         }
