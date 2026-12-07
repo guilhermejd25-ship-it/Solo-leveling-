@@ -190,20 +190,45 @@ public class MainActivity extends Activity {
         check.setChecked(completed[i]); check.setEnabled(!completed[i]); c.addView(check);
         TextView d=text(details[i],12,Color.rgb(164,180,211),false); d.setPadding(dp(34),0,0,0); c.addView(d);
         final int task=i;
-        check.setOnCheckedChangeListener((b,value)->{
-            if(!value) return;
-            completed[task]=true;
-            int gained=25+random.nextInt(26);
-            xp+=gained; coins+=10+random.nextInt(16);
-            String item=loot[random.nextInt(loot.length)];
-            if(!item.equals("Moedas do Sistema")) inventory.add(item);
-            while(xp>=100){xp-=100;level++; new AlertDialog.Builder(this).setTitle("LEVEL UP!").setMessage("Você alcançou o nível "+level+"! Continue evoluindo com descanso e consistência.").setPositiveButton("Continuar",null).show();}
-            prefs.edit().putBoolean("task"+task,true).putInt("xp",xp).putInt("coins",coins).putInt("level",level).putStringSet("inventory",new HashSet<>(inventory)).apply();
-            check.setEnabled(false); refresh();
-            String reward="+"+gained+" XP\n"+(10)+"+ moedas\n"+(item.equals("Moedas do Sistema")?"Bônus de moedas!":"Item: "+item);
-            new AlertDialog.Builder(this).setTitle("BAÚ DESBLOQUEADO!").setMessage("Missão concluída: "+titles[task]+"\n\n"+reward).setPositiveButton("Coletar",null).show();
-        });
+        if(i<2) {
+            Button cameraBtn=button("CONTAR COM CÂMERA");
+            cameraBtn.setEnabled(!completed[i]);
+            cameraBtn.setOnClickListener(v -> {
+                Intent intent=new Intent(this,ExerciseCameraActivity.class);
+                intent.putExtra("exercise_type",task==0?"pushup":"situp");
+                intent.putExtra("exercise_goal",100);
+                startActivityForResult(intent,700+task);
+            });
+        }
+        check.setOnCheckedChangeListener((b,value)->{ if(value) completeTask(task); });
     }
+    private void completeTask(int task) {
+        if(completed[task]) return;
+        completed[task]=true;
+        int gained=25+random.nextInt(26);
+        xp+=gained; coins+=10+random.nextInt(16);
+        String item=loot[random.nextInt(loot.length)];
+        if(!item.equals("Moedas do Sistema")) inventory.add(item);
+        while(xp>=100){xp-=100;level++; new AlertDialog.Builder(this).setTitle("LEVEL UP!").setMessage("Você alcançou o nível "+level+"! Continue evoluindo com descanso e consistência.").setPositiveButton("Continuar",null).show();}
+        prefs.edit().putBoolean("task"+task,true).putInt("xp",xp).putInt("coins",coins).putInt("level",level).putStringSet("inventory",new HashSet<>(inventory)).apply();
+        refresh();
+        String reward="+"+gained+" XP\\n"+(10)+"+ moedas\\n"+(item.equals("Moedas do Sistema")?"Bônus de moedas!":"Item: "+item);
+        new AlertDialog.Builder(this).setTitle("BAÚ DESBLOQUEADO!").setMessage("Missão concluída: "+titles[task]+"\\n\\n"+reward).setPositiveButton("Coletar",null).show();
+    }
+
+    @Override protected void onActivityResult(int requestCode,int resultCode,Intent data) {
+        super.onActivityResult(requestCode,resultCode,data);
+        if(resultCode!=RESULT_OK || data==null) return;
+        int task=requestCode-700;
+        if(task<0 || task>1) return;
+        int reps=data.getIntExtra("repetitions",0);
+        Toast.makeText(this,"Sistema contou "+reps+" repetições.",Toast.LENGTH_LONG).show();
+        if(reps>=100) completeTask(task);
+        else new AlertDialog.Builder(this).setTitle("PROGRESSO REGISTRADO")
+            .setMessage(reps+" / 100 repetições. Continue no seu ritmo; a missão só será concluída ao atingir 100.")
+            .setPositiveButton("OK",null).show();
+    }
+
     private void showDungeons() {
         String[] names={"Dungeon Rank E","Dungeon Rank D","Dungeon Rank C","Dungeon Rank B","Dungeon Rank A","Dungeon Rank S"};
         int[] required={1,3,7,12,20,30};
