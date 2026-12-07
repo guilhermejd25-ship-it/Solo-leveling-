@@ -54,48 +54,80 @@ public class MainActivity extends Activity implements android.hardware.SensorEve
         showSplash(); maybeSecretMission(today()); configureDailyAlarm(false);
     }
     private void showSplash(){
-        getWindow().setStatusBarColor(0xFF05030D);
-        getWindow().setNavigationBarColor(0xFF05030D);
+        final int splashTop=0xFF080416, splashMid=0xFF1B1040, splashBottom=0xFF05030D;
+        getWindow().setStatusBarColor(splashTop);
+        getWindow().setNavigationBarColor(splashBottom);
+        getWindow().getDecorView().setBackground(new GradientDrawable(
+            GradientDrawable.Orientation.TOP_BOTTOM,
+            new int[]{splashTop,splashMid,splashBottom}));
+
         LinearLayout root=new LinearLayout(this);
         root.setOrientation(LinearLayout.VERTICAL);
-        root.setGravity(Gravity.CENTER);
-        root.setPadding(dp(22),dp(24),dp(22),dp(24));
+        root.setGravity(Gravity.CENTER_HORIZONTAL);
+        root.setPadding(dp(22),dp(18),dp(22),dp(18));
         root.setBackground(new GradientDrawable(GradientDrawable.Orientation.TOP_BOTTOM,
-            new int[]{0xFF080416,0xFF170B36,0xFF05030D}));
+            new int[]{splashTop,splashMid,splashBottom}));
+
+        // Attach the painted background immediately so the launch screen never
+        // waits on image decoding before displaying its first frame.
+        setContentView(root);
+
+        TextView eyebrow=label("SISTEMA • DESPERTAR DETECTADO",11,0xFFBFA5FF,true);
+        eyebrow.setGravity(Gravity.CENTER);
+        eyebrow.setPadding(0,dp(4),0,dp(8));
+        root.addView(eyebrow,new LinearLayout.LayoutParams(-1,-2));
+
+        TextView title=label("SOLO LEVELING",29,Color.WHITE,true);
+        title.setGravity(Gravity.CENTER);
+        title.setLetterSpacing(0.08f);
+        root.addView(title,new LinearLayout.LayoutParams(-1,-2));
+
+        TextView subtitle=label("ULTIMATE  •  SHADOW MONARCH",12,0xFFFFD477,true);
+        subtitle.setGravity(Gravity.CENTER);
+        subtitle.setPadding(0,dp(5),0,dp(12));
+        root.addView(subtitle,new LinearLayout.LayoutParams(-1,-2));
 
         ImageView art=new ImageView(this);
-        art.setScaleType(ImageView.ScaleType.FIT_CENTER);
+        art.setScaleType(ImageView.ScaleType.CENTER_CROP);
         art.setBackground(bg(0xFF09051B,0xFF865BFF,18));
         art.setClipToOutline(true);
+        art.setContentDescription("Arte de abertura do Solo Leveling");
+        LinearLayout.LayoutParams artParams=new LinearLayout.LayoutParams(-1,0,1.0f);
+        artParams.bottomMargin=dp(12);
+        root.addView(art,artParams);
+
         boolean imageLoaded=false;
-        try {
-            InputStream in=getAssets().open("sung_jin_woo_cover.b64");
-            ByteArrayOutputStream out=new ByteArrayOutputStream();
-            byte[] buffer=new byte[4096]; int count;
-            while((count=in.read(buffer))!=-1)out.write(buffer,0,count);
-            in.close();
-            byte[] imageBytes=Base64.decode(out.toByteArray(),Base64.DEFAULT);
-            android.graphics.Bitmap bitmap=BitmapFactory.decodeByteArray(imageBytes,0,imageBytes.length);
-            if(bitmap!=null){art.setImageBitmap(bitmap);imageLoaded=true;}
-        } catch(Exception ignored) {}
+        int imageId=getResources().getIdentifier("sung_jin_woo_cover","drawable",getPackageName());
+        if(imageId!=0){
+            try { art.setImageResource(imageId); imageLoaded=true; }
+            catch(RuntimeException ignored) {}
+        }
         if(!imageLoaded){
-            int imageId=getResources().getIdentifier("sung_jin_woo_cover","drawable",getPackageName());
-            if(imageId!=0){art.setImageResource(imageId);imageLoaded=true;}
+            try {
+                InputStream in=getAssets().open("sung_jin_woo_cover.b64");
+                ByteArrayOutputStream out=new ByteArrayOutputStream();
+                byte[] buffer=new byte[4096]; int count;
+                while((count=in.read(buffer))!=-1)out.write(buffer,0,count);
+                in.close();
+                byte[] imageBytes=Base64.decode(out.toByteArray(),Base64.DEFAULT);
+                android.graphics.Bitmap bitmap=BitmapFactory.decodeByteArray(imageBytes,0,imageBytes.length);
+                if(bitmap!=null){art.setImageBitmap(bitmap);imageLoaded=true;}
+            } catch(Exception ignored) {}
         }
-        if(imageLoaded){
-            LinearLayout.LayoutParams artParams=new LinearLayout.LayoutParams(-1,0,1.0f);
-            artParams.bottomMargin=dp(18);
-            root.addView(art,artParams);
-        } else {
-            TextView title=label("SOLO LEVELING",34,0xFFBFA5FF,true);
-            title.setGravity(Gravity.CENTER);
-            root.addView(title,new LinearLayout.LayoutParams(-1,0,1.0f));
+        if(!imageLoaded){
+            art.setImageDrawable(null);
+            TextView fallback=label("影",72,0xFFBFA5FF,true);
+            fallback.setGravity(Gravity.CENTER);
+            fallback.setBackground(bg(0xFF100A28,0xFF865BFF,18));
+            root.removeView(art);
+            root.addView(fallback,artParams);
         }
-        TextView edition=label("ULTIMATE • SHADOW MONARCH",12,0xFFBFA5FF,true);edition.setGravity(Gravity.CENTER);edition.setPadding(0,dp(4),0,dp(5));root.addView(edition,new LinearLayout.LayoutParams(-1,-2));
-        TextView creator=label("Criado por Guilherme Messias Castro dos Santos",14,Color.WHITE,true);
+
+        TextView creator=label("CRIADO POR GUILHERME MESSIAS CASTRO DOS SANTOS",10,Color.WHITE,true);
         creator.setGravity(Gravity.CENTER);
-        creator.setPadding(dp(4),dp(8),dp(4),dp(18));
+        creator.setPadding(dp(4),dp(4),dp(4),dp(12));
         root.addView(creator,new LinearLayout.LayoutParams(-1,-2));
+
         Button start=new Button(this);
         start.setText("INICIAR");
         start.setTextColor(Color.WHITE);
@@ -103,9 +135,13 @@ public class MainActivity extends Activity implements android.hardware.SensorEve
         start.setTypeface(Typeface.DEFAULT,Typeface.BOLD);
         start.setAllCaps(false);
         start.setBackground(bg(0xFF5526A8,0xFFB58BFF,16));
-        root.addView(start,new LinearLayout.LayoutParams(-1,dp(58)));
-        start.setOnClickListener(v->{getWindow().setStatusBarColor(BG);getWindow().setNavigationBarColor(BG);showHome();});
-        setContentView(root);
+        root.addView(start,new LinearLayout.LayoutParams(-1,dp(56)));
+        start.setOnClickListener(v->{
+            getWindow().setStatusBarColor(BG);
+            getWindow().setNavigationBarColor(BG);
+            getWindow().getDecorView().setBackgroundColor(BG);
+            showHome();
+        });
     }
     private String today(){return new SimpleDateFormat("yyyyMMdd",Locale.US).format(new Date());}
     // O ciclo das missões muda às 11:00 no horário local do aparelho.
