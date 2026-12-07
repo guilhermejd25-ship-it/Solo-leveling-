@@ -1,0 +1,59 @@
+package com.guilherme.sololeveling;
+
+import android.app.*;
+import android.content.*;
+import android.graphics.Color;
+import android.graphics.Typeface;
+import android.graphics.drawable.GradientDrawable;
+import android.os.Bundle;
+import android.view.Gravity;
+import android.widget.*;
+import java.text.SimpleDateFormat;
+import java.util.*;
+
+public class HunterHubActivity extends Activity {
+    private static final int BG=0xFF070B16, PANEL=0xFF111B30, BLUE=0xFF65A8FF, PURPLE=0xFF9A75FF, GOLD=0xFFFFD477, MUTED=0xFFAFBDD5;
+    private SharedPreferences p;
+    private LinearLayout root;
+    private int level, xp, coins, spent;
+    private final String[] stats={"Força","Agilidade","Vitalidade","Inteligência","Percepção"};
+    private final String[] keys={"str","agi","vit","int","per"};
+    private final String[] skillNames={"Passo Sombrio","Percepção Aguçada","Comando das Sombras","Domínio do Monarca"};
+    private final int[] skillLevels={3,7,12,20};
+    private final String[] titles={"Caçador Recém-Desperto","Lobo Solitário","Comandante das Sombras","Monarca das Sombras"};
+    private int dp(float v){return (int)(v*getResources().getDisplayMetrics().density+.5f);}
+    @Override public void onCreate(Bundle b){super.onCreate(b);p=getSharedPreferences("hunter_system",MODE_PRIVATE);getWindow().setStatusBarColor(BG);getWindow().setNavigationBarColor(BG);render();}
+    private GradientDrawable shape(int color,int stroke,int radius){GradientDrawable d=new GradientDrawable();d.setColor(color);d.setCornerRadius(dp(radius));if(stroke!=0)d.setStroke(dp(1),stroke);return d;}
+    private TextView text(String s,int size,int color,boolean bold){TextView t=new TextView(this);t.setText(s);t.setTextSize(size);t.setTextColor(color);if(bold)t.setTypeface(Typeface.DEFAULT,Typeface.BOLD);return t;}
+    private void addLine(LinearLayout box,String s,int size,int color,boolean bold){box.addView(text(s,size,color,bold));}
+    private LinearLayout card(String title){LinearLayout c=new LinearLayout(this);c.setOrientation(1);c.setPadding(dp(15),dp(14),dp(15),dp(14));c.setBackground(shape(PANEL,0xFF293B5C,16));LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(-1,-2);lp.bottomMargin=dp(12);root.addView(c,lp);if(title!=null){TextView h=text(title,13,BLUE,true);h.setPadding(0,0,0,dp(9));c.addView(h);}return c;}
+    private void button(LinearLayout box,String label,Runnable action){Button b=new Button(this);b.setText(label);b.setAllCaps(false);b.setTextColor(Color.WHITE);b.setTextSize(12);b.setTypeface(Typeface.DEFAULT,Typeface.BOLD);b.setBackground(shape(0xFF254A82,0xFF477DC2,12));LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(-1,dp(46));lp.topMargin=dp(7);box.addView(b,lp);b.setOnClickListener(v->action.run());}
+    private void render(){
+        level=p.getInt("level",1);xp=p.getInt("xp",0);coins=p.getInt("coins",0);spent=p.getInt("stat_points_spent",0);
+        ScrollView scroll=new ScrollView(this);root=new LinearLayout(this);root.setOrientation(1);root.setPadding(dp(18),dp(18),dp(18),dp(30));root.setBackgroundColor(BG);scroll.addView(root);
+        addLine(root,"SISTEMA • CENTRAL DO CAÇADOR",11,BLUE,true);TextView heading=text("HUNTER'S ARCHIVE",27,Color.WHITE,true);heading.setPadding(0,dp(5),0,dp(3));root.addView(heading);root.addView(text("Seu progresso, habilidades e legado.",13,MUTED,false));
+        LinearLayout profile=card("IDENTIDADE DO CAÇADOR");
+        String name=p.getString("hunter_name","Guilherme");String title=p.getString("hunter_title",titles[0]);
+        TextView emblem=text("影",44,0xFFBFA5FF,true);emblem.setGravity(Gravity.CENTER);emblem.setBackground(shape(0xFF21133F,0xFF7655D9,50));LinearLayout.LayoutParams ep=new LinearLayout.LayoutParams(dp(82),dp(82));ep.bottomMargin=dp(10);profile.addView(emblem,ep);
+        addLine(profile,name.toUpperCase(Locale.ROOT),22,Color.WHITE,true);addLine(profile,title,12,GOLD,true);addLine(profile,"PATENTE "+rank()+"  •  NÍVEL "+level,13,MUTED,true);
+        button(profile,"EDITAR PERFIL",()->editProfile());
+        LinearLayout progress=card("PROGRESSÃO");
+        addLine(progress,xp+" / 100 XP",15,Color.WHITE,true);ProgressBar bar=new ProgressBar(this,null,android.R.attr.progressBarStyleHorizontal);bar.setMax(100);bar.setProgress(xp);bar.setProgressTintList(android.content.res.ColorStateList.valueOf(PURPLE));progress.addView(bar,new LinearLayout.LayoutParams(-1,dp(9)));addLine(progress,"◈ "+coins+" MOEDAS DO SISTEMA",14,GOLD,true);
+        LinearLayout statsBox=card("ATRIBUTOS E PONTOS DE STATUS");int points=Math.max(0,(level-1)*3-spent);addLine(statsBox,"PONTOS DISPONÍVEIS: "+points,14,GOLD,true);
+        for(int i=0;i<stats.length;i++){final int index=i;int value=p.getInt("stat_"+keys[i],5);LinearLayout row=new LinearLayout(this);row.setGravity(Gravity.CENTER_VERTICAL);TextView label=text(stats[i]+"  •  "+value,14,Color.WHITE,true);row.addView(label,new LinearLayout.LayoutParams(0,-2,1));Button plus=new Button(this);plus.setText("+1");plus.setTextSize(12);plus.setTextColor(Color.WHITE);plus.setEnabled(points>0);plus.setOnClickListener(v->{if(pointsLeft()<=0)return;p.edit().putInt("stat_"+keys[index],p.getInt("stat_"+keys[index],5)+1).putInt("stat_points_spent",p.getInt("stat_points_spent",0)+1).apply();render();});row.addView(plus,new LinearLayout.LayoutParams(dp(58),dp(42)));statsBox.addView(row);}
+        addLine(statsBox,"Os atributos são estatísticas fictícias do jogo.",11,MUTED,false);
+        LinearLayout skills=card("ÁRVORE DE HABILIDADES");for(int i=0;i<skillNames.length;i++){String status=level>=skillLevels[i]?"DESBLOQUEADA":"NÍVEL "+skillLevels[i];addLine(skills,skillNames[i]+"  •  "+status,14,level>=skillLevels[i]?GOLD:MUTED,true);addLine(skills,skillDescription(i),11,MUTED,false);}
+        LinearLayout quests=card("MISSÕES SECUNDÁRIAS • SEM PRESSÃO");String[] quest={"Ler algumas páginas ou aprender algo novo","Organizar um pequeno espaço","Beber água ao longo do dia","Reservar um momento para descansar"};String date=new SimpleDateFormat("yyyyMMdd",Locale.US).format(new Date());for(int i=0;i<quest.length;i++){final int q=i;CheckBox cb=new CheckBox(this);cb.setText(quest[i]);cb.setTextColor(Color.WHITE);cb.setTextSize(13);cb.setChecked(p.getBoolean("side_"+date+"_"+i,false));cb.setOnCheckedChangeListener((v,checked)->{if(checked&&!p.getBoolean("side_"+date+"_"+i,false)){p.edit().putBoolean("side_"+date+"_"+i,true).apply();int earned=10;p.edit().putInt("xp",Math.min(99,p.getInt("xp",0)+earned)).apply();Toast.makeText(this,"+10 XP • Missão registrada!",Toast.LENGTH_SHORT).show();}else p.edit().putBoolean("side_"+date+"_"+i,checked).apply();});quests.addView(cb);}
+        LinearLayout achievements=card("CONQUISTAS");String[] ach={"Primeiro Despertar • alcançar nível 2","Caçador Experiente • alcançar nível 10","Classe de Elite • alcançar nível 20","Lenda do Sistema • alcançar nível 50","Colecionador • recrutar uma sombra","Conquistador • derrotar um Monarca"};boolean[] unlocked={level>=2,level>=10,level>=20,level>=50,!p.getStringSet("shadow_army",new HashSet<>()).isEmpty(),!p.getStringSet("defeated_monarchs",new HashSet<>()).isEmpty()};for(int i=0;i<ach.length;i++)addLine(achievements,(unlocked[i]?"✦ ":"◇ ")+ach[i],13,unlocked[i]?GOLD:MUTED,unlocked[i]);
+        LinearLayout legacy=card("REGISTRO DO CAÇADOR");addLine(legacy,"Andar atual do Castelo: "+p.getInt("castle_floor",1)+"/100",13,Color.WHITE,false);addLine(legacy,"Sombras recrutadas: "+p.getStringSet("shadow_army",new HashSet<>()).size(),13,Color.WHITE,false);addLine(legacy,"Monarcas derrotados: "+p.getStringSet("defeated_monarchs",new HashSet<>()).size()+"/8",13,Color.WHITE,false);addLine(legacy,"Itens no inventário: "+p.getStringSet("inventory",new HashSet<>()).size(),13,Color.WHITE,false);
+        LinearLayout tools=card("FERRAMENTAS");button(tools,"LOJA DE TÍTULOS",()->showTitleShop());button(tools,"DIÁRIO DE MISSÕES",()->showJournal());button(tools,"VOLTAR AO SISTEMA PRINCIPAL",()->finish());
+        TextView footer=text("Seu ritmo importa. Missões secundárias são opcionais e podem ser ignoradas sem perder progresso.",11,MUTED,false);footer.setPadding(dp(4),dp(3),dp(4),0);root.addView(footer);setContentView(scroll);
+    }
+    private int pointsLeft(){return Math.max(0,(p.getInt("level",1)-1)*3-p.getInt("stat_points_spent",0));}
+    private String rank(){if(level>=30)return "S";if(level>=20)return "A";if(level>=12)return "B";if(level>=7)return "C";if(level>=3)return "D";return "E";}
+    private String skillDescription(int i){String[] d={"Movimentação silenciosa no universo do jogo.","Aumenta a percepção do seu personagem.","Permite comandar mais sombras na história.","Título lendário desbloqueado no nível 20."};return d[i];}
+    private void editProfile(){EditText input=new EditText(this);input.setSingleLine(true);input.setText(p.getString("hunter_name","Guilherme"));new AlertDialog.Builder(this).setTitle("NOME DO CAÇADOR").setView(input).setNegativeButton("CANCELAR",null).setPositiveButton("SALVAR",(d,w)->{String n=input.getText().toString().trim();if(!n.isEmpty())p.edit().putString("hunter_name",n.substring(0,Math.min(22,n.length()))).apply();render();}).show();}
+    private void showTitleShop(){String[] options={"Caçador Recém-Desperto • grátis","Lobo Solitário • 100 moedas","Comandante das Sombras • 250 moedas","Monarca das Sombras • 500 moedas"};new AlertDialog.Builder(this).setTitle("LOJA DE TÍTULOS").setItems(options,(d,n)->{int[] costs={0,100,250,500};if(n==3&&level<20){message("BLOQUEADO","Alcance o nível 20 para comprar este título.");return;}if(coins<costs[n]){message("MOEDAS INSUFICIENTES","Você precisa de "+costs[n]+" moedas.");return;}String[] owned=p.getString("owned_titles","Caçador Recém-Desperto").split("\\|");String chosen=titles[n];boolean has=false;for(String x:owned)if(x.equals(chosen))has=true;if(!has){coins-=costs[n];String all=p.getString("owned_titles","Caçador Recém-Desperto");p.edit().putString("owned_titles",all+"|"+chosen).putInt("coins",coins).apply();}p.edit().putString("hunter_title",chosen).apply();message("TÍTULO EQUIPADO",chosen);render();}).show();}
+    private void showJournal(){StringBuilder s=new StringBuilder();String[] names={"50 flexões","100 abdominais","Corrida de 1 km"};for(int i=0;i<3;i++)s.append(names[i]).append(": ").append(p.getBoolean("task"+i,false)?"registrada":"ainda não registrada").append("\n");s.append("\nXP atual: ").append(p.getInt("xp",0)).append("/100");s.append("\nNível: ").append(p.getInt("level",1));message("DIÁRIO DO SISTEMA",s.toString());}
+    private void message(String title,String body){new AlertDialog.Builder(this).setTitle(title).setMessage(body).setPositiveButton("OK",null).show();}
+}
