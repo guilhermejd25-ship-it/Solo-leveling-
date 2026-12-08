@@ -145,9 +145,9 @@ public class MainActivity extends Activity {
         String item=loot[random.nextInt(loot.length)];
         if(item.equals("Moedas do Sistema"))coins+=20;else inventory.add(item);
         save();
-        String levelMessage=levelsGained>0?"\\n\\nLEVEL UP! Você avançou "+levelsGained+" nível(is) e agora está no nível "+level+".":"";
+        String levelMessage=levelsGained>0?"\n\nLEVEL UP! Você avançou "+levelsGained+" nível(is) e agora está no nível "+level+".":"";
         new AlertDialog.Builder(this).setTitle("RECOMPENSA DO SISTEMA")
-            .setMessage(source+"\\n\\n+"+gained+" XP\\n+"+coinsWon+" moedas\\n"+(item.equals("Moedas do Sistema")?"Bônus: +20 moedas": "Item: "+item)+levelMessage)
+            .setMessage(source+"\n\n+"+gained+" XP\n+"+coinsWon+" moedas\n"+(item.equals("Moedas do Sistema")?"Bônus: +20 moedas": "Item: "+item)+levelMessage)
             .setPositiveButton("COLETAR",(dialog,which)->showHome()).show();
     }
     private void showHome(){
@@ -220,7 +220,7 @@ public class MainActivity extends Activity {
         new AlertDialog.Builder(this).setTitle("CASTELO INFERNAL").setMessage("Andar atual: "+castleFloor+" / 100\nChefe final: Baran\n\nCada andar é uma etapa de fantasia. Deseja avançar?").setNegativeButton("SAIR",null).setPositiveButton("AVANÇAR",(d,w)->{if(castleFloor<100)castleFloor++;save();reward("ANDAR "+(castleFloor-1)+" DO CASTELO CONCLUÍDO",25);if(castleFloor==100)message("ÚLTIMO ANDAR","Baran aguarda no topo do Castelo Infernal.");}).show();
     }
     private void showInventory(){String s=inventory.isEmpty()?"Inventário vazio. Conclua missões e dungeons para receber itens.":String.join("\n",inventory);new AlertDialog.Builder(this).setTitle("INVENTÁRIO • "+inventory.size()+" ITENS").setMessage(s).setPositiveButton("FECHAR",null).setNeutralButton("ABRIR BAÚ",(d,w)->{String item=loot[random.nextInt(loot.length)];if(item.equals("Moedas do Sistema"))coins+=30;else inventory.add(item);save();message("BAÚ ABERTO",item);}).show();}
-    private void showStatus(){message("STATUS DO CAÇADOR","Nível: "+level+"\nPatente: "+rank()+"\nXP: "+xp+"/100\nMoedas: "+coins+"\nForça: "+(10+level*2)+"\nResistência: "+(10+level*2)+"\nAgilidade: "+(10+level*2)+"\nVitalidade: "+(10+level*2)+"\n\nAtributos ilustrativos do jogo.");}
+    private void showStatus(){message("STATUS DO CAÇADOR","Nível: "+level+"\nPatente: "+rank()+"\nXP: "+xp+"/"+xpNeeded()\nMoedas: "+coins+"\nForça: "+(10+level*2)+"\nResistência: "+(10+level*2)+"\nAgilidade: "+(10+level*2)+"\nVitalidade: "+(10+level*2)+"\n\nAtributos ilustrativos do jogo.");}
     private void message(String title,String body){new AlertDialog.Builder(this).setTitle(title).setMessage(body).setPositiveButton("OK",null).show();}
     private void maybeSecretMission(String date){
         Calendar c=Calendar.getInstance();int day=c.get(Calendar.DAY_OF_WEEK);if(day!=Calendar.SATURDAY&&day!=Calendar.SUNDAY)return;if(prefs.getBoolean("secret_seen_"+date,false))return;
