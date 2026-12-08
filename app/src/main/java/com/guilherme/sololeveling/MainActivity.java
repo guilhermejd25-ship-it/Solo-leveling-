@@ -59,7 +59,7 @@ public class MainActivity extends Activity {
             new int[]{0xFF080416,0xFF170B36,0xFF05030D}));
 
         ImageView art=new ImageView(this);
-        art.setScaleType(ImageView.ScaleType.FIT_CENTER);
+        art.setScaleType(ImageView.ScaleType.CENTER_CROP);
         art.setBackground(bg(0xFF09051B,0xFF865BFF,18));
         art.setClipToOutline(true);
         boolean imageLoaded=false;
