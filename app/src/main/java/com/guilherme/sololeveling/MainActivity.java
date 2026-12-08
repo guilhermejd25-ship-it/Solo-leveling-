@@ -17,7 +17,9 @@ import java.util.*;
 
 public class MainActivity extends Activity {
     private static final int BG=0xFF070B16, PANEL=0xFF111B30, BLUE=0xFF65A8FF, PURPLE=0xFF9A75FF, GOLD=0xFFFFD477, MUTED=0xFFAFBDD5;
-    private final String[] taskNames={"50 FLEXÕES","100 ABDOMINAIS","CORRER 1 KM"};
+    private final String[] taskNames={"50 FLEXÕES","100 ABDOMINAIS","CORRER"};
+    private int runStage,runCompletions;
+    private final int[] runDistances={1,2,3,4,5,10};
     private final String[] loot={"Poção de Energia","Pedra de Evolução","Anel do Caçador","Fragmento Sombrio","Moedas do Sistema"};
     private final String[] barukaAllies={"Batedor de Gelo","Arqueiro Élfico","Guerreiro Élfico"};
     private final String[] igrisAllies={"Escudeiro Vermelho","Cavaleiro da Guarda","Comandante da Tropa"};
@@ -38,7 +40,7 @@ public class MainActivity extends Activity {
         prefs=getSharedPreferences("hunter_system",MODE_PRIVATE);
         String today=today();
         if(!today.equals(prefs.getString("date",""))){prefs.edit().putString("date",today).putBoolean("task0",false).putBoolean("task1",false).putBoolean("task2",false).apply();}
-        level=prefs.getInt("level",1);xp=prefs.getInt("xp",0);coins=prefs.getInt("coins",0);castleFloor=prefs.getInt("castle_floor",1);
+        level=prefs.getInt("level",1);xp=prefs.getInt("xp",0);coins=prefs.getInt("coins",0);castleFloor=prefs.getInt("castle_floor",1);runStage=prefs.getInt("run_stage",0);runCompletions=prefs.getInt("run_completions",0);
         for(int i=0;i<3;i++)done[i]=prefs.getBoolean("task"+i,false);
         inventory.addAll(prefs.getStringSet("inventory",new HashSet<>()));
         shadows.addAll(prefs.getStringSet("shadow_army",new HashSet<>()));
@@ -158,8 +160,8 @@ public class MainActivity extends Activity {
         LinearLayout tasks=card();int completed=0;for(boolean v:done)if(v)completed++;
         line(tasks,"PROGRESSO  "+completed+" / 3",16,Color.WHITE,true);
         for(int i=0;i<3;i++){
-            final int task=i;CheckBox cb=new CheckBox(this);cb.setText(taskNames[i]);cb.setTextColor(Color.WHITE);cb.setTextSize(14);cb.setChecked(done[i]);cb.setEnabled(!done[i]);tasks.addView(cb);
-            TextView hint=label(i==0?"Adapte as séries ao seu nível e faça pausas.":i==1?"Movimentos confortáveis, sem forçar.":"Caminhada também pode ser uma adaptação.",11,MUTED,false);hint.setPadding(dp(34),0,0,dp(4));tasks.addView(hint);
+            final int task=i;String title=i==2?("CORRIDA • "+runDistances[Math.min(runStage,runDistances.length-1)]+" KM"):taskNames[i];CheckBox cb=new CheckBox(this);cb.setText(title);cb.setTextColor(Color.WHITE);cb.setTextSize(14);cb.setChecked(done[i]);cb.setEnabled(!done[i]);tasks.addView(cb);
+            String hintText=i==0?"Adapte as séries ao seu nível e faça pausas.":i==1?"Movimentos confortáveis, sem forçar.":(runStage<5?"Etapa "+(runStage+1)+" de 5. Avance no seu ritmo, com descanso entre treinos.":"DESAFIO ESPECIAL DE 10 KM: opcional, nunca uma missão diária obrigatória. Converse com seu responsável e treinador antes de tentar.");TextView hint=label(hintText,11,MUTED,false);hint.setPadding(dp(34),0,0,dp(4));tasks.addView(hint);
             if(i<2)action(tasks,"ABRIR CONTADOR DE CÂMERA",()->openCamera(task));
             cb.setOnCheckedChangeListener((v,checked)->{if(checked)completeTask(task);});
         }
@@ -175,9 +177,9 @@ public class MainActivity extends Activity {
         section("LEMBRETE DO SISTEMA");
         LinearLayout alarm=card();line(alarm,"DESPERTADOR DIÁRIO • 11:00",15,Color.WHITE,true);line(alarm,"Um lembrete para conferir suas missões. Você pode desativar ou ignorar.",12,MUTED,false);
         action(alarm,"ATIVAR / REATIVAR DESPERTADOR",()->configureDailyAlarm(true));
-        TextView foot=label("Missões são metas de jogo, não obrigações. Descanse, adapte e pare se sentir dor ou mal-estar.",11,MUTED,false);foot.setPadding(dp(3),dp(6),dp(3),0);page.addView(foot);
+        TextView foot=label("Missões são metas de jogo, não obrigações. Descanse, adapte e pare se sentir dor ou mal-estar. A distância evolui aos poucos; 10 km é um desafio opcional futuro, não uma meta diária.",11,MUTED,false);foot.setPadding(dp(3),dp(6),dp(3),0);page.addView(foot);
     }
-    private void completeTask(int i){if(done[i])return;done[i]=true;save();reward("MISSÃO CONCLUÍDA: "+taskNames[i],25);showHome();}
+    private void completeTask(int i){if(done[i])return;done[i]=true;if(i==2){runCompletions++;if(runStage<5&&runCompletions%3==0)runStage++;else if(runStage==5)runStage=5; prefs.edit().putInt("run_stage",runStage).putInt("run_completions",runCompletions).apply();}save();reward("MISSÃO CONCLUÍDA: "+(i==2?"CORRIDA • "+runDistances[Math.min(runStage,runDistances.length-1)]+" KM":taskNames[i]),25);showHome();}
     private void openCamera(int task){Intent i=new Intent(this,ExerciseCameraActivity.class);i.putExtra("exercise_type",task==0?"pushup":"situp");i.putExtra("exercise_goal",task==0?50:100);startActivityForResult(i,700+task);}
     @Override protected void onActivityResult(int request,int result,Intent data){super.onActivityResult(request,result,data);if(result!=RESULT_OK||data==null)return;int task=request-700;if(task<0||task>1)return;int reps=data.getIntExtra("repetitions",0);new AlertDialog.Builder(this).setTitle("CONTAGEM REGISTRADA").setMessage(reps+" repetições detectadas.").setPositiveButton("OK",(d,w)->{if(reps>=(task==0?50:100))completeTask(task);else showHome();}).show();}
     private void showDungeons(){
