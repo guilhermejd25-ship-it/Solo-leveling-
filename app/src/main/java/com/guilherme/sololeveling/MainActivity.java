@@ -124,8 +124,9 @@ public class MainActivity extends Activity {
         for(int i=0;i<3;i++)e.putBoolean("task"+i,done[i]);e.apply();
     }
     private String rank(){if(level>=100&&defeatedMonarchs.size()==8)return "MONARCA DAS SOMBRAS";if(level>=30)return "S";if(level>=20)return "A";if(level>=12)return "B";if(level>=7)return "C";if(level>=3)return "D";return "E";}
+    private int xpNeeded(){return 100+(level-1)*10;}
     private void addXp(int amount){
-        xp+=amount;while(xp>=100){xp-=100;level++;new AlertDialog.Builder(this).setTitle("LEVEL UP!").setMessage("Você alcançou o nível "+level+".").setPositiveButton("CONTINUAR",null).show();}save();
+        xp+=amount;while(xp>=xpNeeded()){xp-=xpNeeded();level++;new AlertDialog.Builder(this).setTitle("LEVEL UP!").setMessage("Você alcançou o nível "+level+". Próximo nível: "+xpNeeded()+" XP.").setPositiveButton("CONTINUAR",null).show();}save();
     }
     private void reward(String source,int base){
         int gained=base+random.nextInt(16),coinsWon=10+random.nextInt(21);addXp(gained);coins+=coinsWon;
@@ -150,8 +151,8 @@ public class MainActivity extends Activity {
         line(cover,"Caçador: Guilherme Messias Castro dos Santos",12,GOLD,true);
         line(cover,"Sua jornada começa agora.",12,MUTED,false);
         LinearLayout hero=card();line(hero,"CAÇADOR • PATENTE "+rank(),12,GOLD,true);line(hero,"NÍVEL "+level,28,Color.WHITE,true);
-        line(hero,"EXPERIÊNCIA  "+xp+" / 100 XP",12,MUTED,false);
-        ProgressBar xpbar=new ProgressBar(this,null,android.R.attr.progressBarStyleHorizontal);xpbar.setMax(100);xpbar.setProgress(xp);xpbar.setProgressTintList(android.content.res.ColorStateList.valueOf(BLUE));hero.addView(xpbar,new LinearLayout.LayoutParams(-1,dp(8)));
+        line(hero,"EXPERIÊNCIA  "+xp+" / "+xpNeeded()+" XP",12,MUTED,false);
+        ProgressBar xpbar=new ProgressBar(this,null,android.R.attr.progressBarStyleHorizontal);xpbar.setMax(xpNeeded());xpbar.setProgress(xp);xpbar.setProgressTintList(android.content.res.ColorStateList.valueOf(BLUE));hero.addView(xpbar,new LinearLayout.LayoutParams(-1,dp(8)));
         line(hero,"◈  "+coins+" MOEDAS",14,GOLD,true);
         section("MISSÕES DIÁRIAS");
         LinearLayout tasks=card();int completed=0;for(boolean v:done)if(v)completed++;
