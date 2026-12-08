@@ -64,19 +64,9 @@ public class MainActivity extends Activity {
         art.setClipToOutline(true);
         boolean imageLoaded=false;
         try {
-            InputStream in=getAssets().open("sung_jin_woo_cover.b64");
-            ByteArrayOutputStream out=new ByteArrayOutputStream();
-            byte[] buffer=new byte[4096]; int count;
-            while((count=in.read(buffer))!=-1)out.write(buffer,0,count);
-            in.close();
-            byte[] imageBytes=Base64.decode(out.toByteArray(),Base64.DEFAULT);
-            android.graphics.Bitmap bitmap=BitmapFactory.decodeByteArray(imageBytes,0,imageBytes.length);
-            if(bitmap!=null){art.setImageBitmap(bitmap);imageLoaded=true;}
+            art.setImageResource(R.drawable.ic_launcher_art);
+            imageLoaded=true;
         } catch(Exception ignored) {}
-        if(!imageLoaded){
-            int imageId=getResources().getIdentifier("sung_jin_woo_cover","drawable",getPackageName());
-            if(imageId!=0){art.setImageResource(imageId);imageLoaded=true;}
-        }
         if(imageLoaded){
             LinearLayout.LayoutParams artParams=new LinearLayout.LayoutParams(-1,0,1.0f);
             artParams.bottomMargin=dp(18);
@@ -153,7 +143,7 @@ public class MainActivity extends Activity {
     private void showHome(){
         init("SISTEMA • PORTAL DO CAÇADOR","SOLO LEVELING","Seu despertar começa aqui. Evolua no seu ritmo.");
         LinearLayout cover=card();
-        int coverId=getResources().getIdentifier("sung_jin_woo_cover","drawable",getPackageName());
+        int coverId=R.drawable.ic_launcher_art;
         if(coverId!=0){
             ImageView artwork=new ImageView(this);
             artwork.setImageResource(coverId);
