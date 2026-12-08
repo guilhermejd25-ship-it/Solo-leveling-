@@ -127,13 +127,28 @@ public class MainActivity extends Activity {
     }
     private String rank(){if(level>=100&&defeatedMonarchs.size()==8)return "MONARCA DAS SOMBRAS";if(level>=30)return "S";if(level>=20)return "A";if(level>=12)return "B";if(level>=7)return "C";if(level>=3)return "D";return "E";}
     private int xpNeeded(){return 100+(level-1)*10;}
-    private void addXp(int amount){
-        xp+=amount;while(xp>=xpNeeded()){xp-=xpNeeded();level++;new AlertDialog.Builder(this).setTitle("LEVEL UP!").setMessage("Você alcançou o nível "+level+". Próximo nível: "+xpNeeded()+" XP.").setPositiveButton("CONTINUAR",null).show();}save();
+    private int addXp(int amount){
+        int levelsGained=0;
+        xp+=amount;
+        while(xp>=xpNeeded()){
+            xp-=xpNeeded();
+            level++;
+            levelsGained++;
+        }
+        save();
+        return levelsGained;
     }
     private void reward(String source,int base){
-        int gained=base+random.nextInt(16),coinsWon=10+random.nextInt(21);addXp(gained);coins+=coinsWon;
-        String item=loot[random.nextInt(loot.length)];if(item.equals("Moedas do Sistema"))coins+=20;else inventory.add(item);save();
-        new AlertDialog.Builder(this).setTitle("RECOMPENSA DO SISTEMA").setMessage(source+"\n\n+"+gained+" XP\n+"+coinsWon+" moedas\n"+(item.equals("Moedas do Sistema")?"Bônus: +20 moedas": "Item: "+item)).setPositiveButton("COLETAR",null).show();
+        int gained=base+random.nextInt(16),coinsWon=10+random.nextInt(21);
+        int levelsGained=addXp(gained);
+        coins+=coinsWon;
+        String item=loot[random.nextInt(loot.length)];
+        if(item.equals("Moedas do Sistema"))coins+=20;else inventory.add(item);
+        save();
+        String levelMessage=levelsGained>0?"\\n\\nLEVEL UP! Você avançou "+levelsGained+" nível(is) e agora está no nível "+level+".":"";
+        new AlertDialog.Builder(this).setTitle("RECOMPENSA DO SISTEMA")
+            .setMessage(source+"\\n\\n+"+gained+" XP\\n+"+coinsWon+" moedas\\n"+(item.equals("Moedas do Sistema")?"Bônus: +20 moedas": "Item: "+item)+levelMessage)
+            .setPositiveButton("COLETAR",(dialog,which)->showHome()).show();
     }
     private void showHome(){
         init("SISTEMA • PORTAL DO CAÇADOR","SOLO LEVELING","Seu despertar começa aqui. Evolua no seu ritmo.");
